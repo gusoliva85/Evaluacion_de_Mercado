@@ -60,7 +60,8 @@ Reglas:
 - [ ] 👤 Esperar aprobación de la app (ML la revisa y avisa por email)
 - [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
 - [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
-- [ ] 👤 Si DevCenter rechaza `localhost` como redirect: decidir dominio propio o túnel HTTPS
+- [x] 🤖 DevCenter rechazó `localhost` como redirect → página puente en GitHub Pages (rama `gh-pages`) + conexión automática en *Conexión* (2026-12-16)
+- [ ] 👤 Activar GitHub Pages: Settings → Pages → rama `gh-pages` / `(root)`
 
 ### 1.2 Integración (🤖)
 - [x] OAuth 2.0 + PKCE + state de un solo uso; flujo por callback y por pegado manual
@@ -184,3 +185,4 @@ Reglas:
 | 2026-12-16 | ML habilitó el formulario de creación de apps. Se agregó caché por capturas y script de validación con pocas llamadas. 20 tests OK. | 👤 Completar formulario, cargar `.env`, conectar y correr `scripts.ml_probe` → 🤖 ajustar parseo con las respuestas guardadas. |
 | 2026-12-16 | Repo GitHub público creado; README reescrito como página de presentación (sirve de enlace de demo para DevCenter). Deploy key SSH generada. | 👤 Agregar deploy key con escritura → 🤖 push. 👤 Terminar formulario DevCenter con el link del repo. |
 | 2026-12-16 | Código subido a GitHub. Definida la configuración de scopes de la app (Authorization Code + Refresh Token + PKCE, sólo negocio Mercado Libre, sin permisos extra ni tópicos). | 👤 Enviar a validación y esperar el email de aprobación. |
+| 2026-12-16 | ML rechazó `localhost` como Redirect URI. Se creó la página puente en GitHub Pages y la conexión automática. | 👤 Activar GitHub Pages, cargar el nuevo Redirect URI en DevCenter y enviar a validación. |

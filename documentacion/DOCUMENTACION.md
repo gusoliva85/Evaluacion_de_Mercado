@@ -64,7 +64,7 @@ npm run dev                              # http://localhost:5173
 | Nombre corto | `evalmercado` |
 | Descripción | Usar el texto de la guía §2.2: *“Herramienta privada de investigación interna para dos usuarios. Consulta información pública y recursos autorizados de catálogo, categorías, tendencias, rankings y publicaciones de Mercado Libre Argentina para comparar demanda y precios de productos con opciones de abastecimiento internacional. No publica artículos, no gestiona ventas, no automatiza compras y no redistribuye datos a terceros.”* |
 | Logo | Cualquier imagen simple |
-| **Redirect URI** | `https://localhost:8000/api/v1/auth/mercadolibre/callback` (ver §3.3) |
+| **Redirect URI** | `https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html` (ver §3.3) |
 | **PKCE** | Habilitado (si no lo habilitan, poner `ML_USE_PKCE=false` en `.env`) |
 | **Scopes** | ✅ Lectura (`read`) · ✅ Acceso offline (`offline_access`) · ❌ Escritura |
 | Permisos funcionales | Sólo lectura de lo que la consola exija. **No** pedir Publicidad, Mensajería, Ventas/Envíos ni gestión de publicaciones. Si aparece *Métricas del negocio*, se puede habilitar en lectura. |
@@ -74,7 +74,7 @@ npm run dev                              # http://localhost:5173
 
 | Campo | Valor |
 |---|---|
-| Redirect URIs | `https://localhost:8000/api/v1/auth/mercadolibre/callback` (después tocar *Agregar Redirect URI*) |
+| Redirect URIs | `https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html` (después tocar *Agregar Redirect URI*). ML **rechaza** `localhost` ("La dirección debe ser válida") |
 | Flujos OAuth | ✅ Authorization Code · ✅ Refresh Token · ✅ Client Credentials (venía marcado; útil a futuro, ver ROADMAP) |
 | PKCE | ✅ |
 | Negocios | ✅ Mercado Libre · ❌ VIS |
@@ -90,23 +90,30 @@ ML **revisa** la aplicación antes de habilitarla y avisa por email.
 ```dotenv
 ML_CLIENT_ID=<App ID>
 ML_CLIENT_SECRET=<Secret Key>
-ML_REDIRECT_URI=https://localhost:8000/api/v1/auth/mercadolibre/callback   # IDÉNTICA a DevCenter
+ML_REDIRECT_URI=https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html   # IDÉNTICA a DevCenter
 ML_USE_PKCE=true
 ```
 
 5. Reiniciar el backend.
 
-### 3.3 Sobre el Redirect URI (por qué `https://localhost`)
+### 3.3 Sobre el Redirect URI (página puente en GitHub Pages)
 
-Mercado Libre exige HTTPS y el backend local corre en HTTP. La plataforma resuelve esto con el **pegado manual**:
+Mercado Libre exige una URL HTTPS pública y **rechaza `localhost`**. Por eso se usa una **página puente** propia, publicada con GitHub Pages desde la rama `gh-pages` del repo:
 
-1. En *Conexión* → **Conectar con Mercado Libre** → se abre ML, iniciás sesión y aceptás.
-2. ML redirige a `https://localhost:8000/...?code=TG-...&state=...`. El navegador mostrará **error de conexión** (es esperable: no hay HTTPS local). **El código está en la barra de direcciones** y nunca salió de tu máquina.
-3. Copiás esa URL completa, la pegás en *Conexión* → **Confirmar**. Listo: queda conectado y se renueva solo.
+```
+https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html
+```
 
-Alternativas:
-- Si DevCenter **no acepta `localhost`**: usar un dominio propio o un túnel HTTPS (p. ej. Cloudflare Tunnel) que apunte al backend, y registrar `https://<tu-dominio>/api/v1/auth/mercadolibre/callback`. En ese caso el callback funciona automáticamente (sin pegar nada).
-- No usar dominios de terceros (google.com, etc.) como redirect: el código de autorización viajaría a un servidor ajeno.
+Flujo:
+1. En *Conexión* → **Conectar con Mercado Libre** → iniciás sesión y aceptás.
+2. ML redirige a la página puente con `?code=…&state=…`. La página (HTML estático, sin servidor) borra el código de la barra de direcciones y te reenvía a `http://localhost:5173/conexion?code=…&state=…`.
+3. La pantalla *Conexión* completa el canje sola. Si el frontend no estaba corriendo, la página puente muestra la URL para copiarla y pegarla en *Conexión*.
+
+Seguridad: el código de autorización viaja a GitHub Pages en la URL, pero es de un solo uso, vence en minutos y no sirve sin el `client_secret` y el `code_verifier` de PKCE, que nunca salen del backend. El `state` impide que alguien inyecte un código ajeno.
+
+Configuración única: en GitHub → **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)`**.
+
+Cuando la app se despliegue con HTTPS propio, se registra `https://<dominio>/api/v1/auth/mercadolibre/callback` y la página puente deja de hacer falta.
 
 ### 3.4 Duración de la conexión
 
@@ -249,6 +256,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-16 | ML rechaza `localhost` como redirect: se agregó la página puente en GitHub Pages (§3.3) y la conexión automática en *Conexión*. |
 | 2026-12-16 | Caché por capturas (ranking 6 h, tendencias 24 h), botón "Actualizar desde ML", script `scripts.ml_probe` para validar con pocas llamadas. |
 | 2026-12-09 | Documentado bloqueo de alta en DevCenter y solicitud a Open Platform (§3.6). |
 | 2026-12-05 | Versión inicial: backend FastAPI + frontend React; conector Mercado Libre (OAuth PKCE, más vendidos, tendencias, búsqueda con estadísticas, histórico de capturas). |

@@ -86,7 +86,7 @@ Cada marketplace es un **adaptador** que traduce su API a los mismos tipos de do
 - Tokens **cifrados** con Fernet (`TOKEN_ENCRYPTION_KEY`) en `oauth_tokens`.
 - Renovación **preventiva** (5 min antes de `expires_at`) y **reactiva** (ante un 401, una sola vez).
 - El refresh token es **rotativo y de un solo uso**: se persiste el nuevo y se hace `commit` inmediato; un `Lock` evita dos renovaciones simultáneas.
-- Dos formas de completar la autorización: callback directo (`/auth/mercadolibre/callback`, requiere backend en HTTPS) o **pegado manual** de la URL de retorno (`/auth/mercadolibre/manual`) para desarrollo local.
+- Formas de completar la autorización: **página puente** en GitHub Pages que reenvía al frontend local, que llama a `/auth/mercadolibre/manual` (actual, ver ADR 009); pegado manual de la URL como respaldo; callback directo `/auth/mercadolibre/callback` cuando el backend esté en HTTPS.
 
 ### 3.4 Resiliencia y errores
 
@@ -174,5 +174,6 @@ Principios:
 | 004 | 2026-12-05 | SQLite en desarrollo, PostgreSQL al desplegar | Cero instalación hoy; misma ORM/migraciones |
 | 005 | 2026-12-05 | Patrón conector (adaptador) por marketplace con DTOs de dominio comunes | Agregar plataformas sin tocar servicios/UI |
 | 006 | 2026-12-05 | OAuth con PKCE + pegado manual de URL de retorno | ML exige redirect HTTPS; en local no hay HTTPS |
+| 009 | 2026-12-16 | Redirect URI = página puente estática en GitHub Pages (rama `gh-pages`) que reenvía `code`/`state` al frontend local | ML rechaza `localhost`; sin costo ni servidor propio. Reemplazable por el callback del backend al desplegar con HTTPS |
 | 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |
 | 008 | 2026-12-05 | Frontend React + TS + React Query + CSS tokens | Estándar, tipado, cache de servidor resuelto; diseño reemplazable |

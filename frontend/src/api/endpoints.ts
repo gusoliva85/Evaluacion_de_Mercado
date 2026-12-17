@@ -8,6 +8,7 @@ export const authApi = {
   status: () => http.get<AuthStatus>('/auth/mercadolibre/status'),
   authorize: () => http.post<AuthorizeResponse>('/auth/mercadolibre/authorize'),
   manual: (redirected_url: string) => http.post<AuthStatus>('/auth/mercadolibre/manual', { redirected_url }),
+  complete: (code: string, state: string) => http.post<AuthStatus>('/auth/mercadolibre/manual', { code, state }),
   disconnect: () => http.delete<void>('/auth/mercadolibre'),
 }
 
