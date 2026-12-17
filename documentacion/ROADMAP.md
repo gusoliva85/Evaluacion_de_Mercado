@@ -61,7 +61,7 @@ Reglas:
 - [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
 - [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
 - [x] 🤖 DevCenter rechazó `localhost` como redirect → página puente en GitHub Pages (rama `gh-pages`) + conexión automática en *Conexión* (2026-12-16)
-- [ ] 👤 Activar GitHub Pages: Settings → Pages → rama `gh-pages` / `(root)`
+- [x] GitHub Pages activo (GitHub lo habilitó solo para la rama `gh-pages`); verificado 200
 
 ### 1.2 Integración (🤖)
 - [x] OAuth 2.0 + PKCE + state de un solo uso; flujo por callback y por pegado manual
