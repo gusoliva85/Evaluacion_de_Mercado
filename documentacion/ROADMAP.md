@@ -57,7 +57,9 @@ Reglas:
 - [-] 👤 Crear aplicación en DevCenter (ver `DOCUMENTACION.md` §3.2): scopes `read` + `offline_access`, PKCE, redirect URI — bloqueado el 2026-12-09 ("no tenés permisos…"); **desbloqueado el 2026-12-16**: el formulario de creación ya está disponible. Falta completarlo
 - [x] 👤 Revisar tipo de cuenta: es cuenta personal titular; se agregó validación biométrica (2026-12-09). Sigue bloqueado. Se decide usar sólo la cuenta propia (no la del socio)
 - [ ] 👤 Enviar solicitud de habilitación al equipo de Open Platform (texto en `DOCUMENTACION.md` §3.6) y registrar respuesta
+- [x] 👤 Formulario enviado: app "Evaluacion Mercado" en estado **En revisión** (2026-12-16)
 - [ ] 👤 Esperar aprobación de la app (ML la revisa y avisa por email)
+- [ ] 👤 Revisar "Configuración de seguridad" de la app en DevCenter (puntaje 70/100) y aplicar lo recomendado que corresponda
 - [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
 - [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
 - [x] 🤖 DevCenter rechazó `localhost` como redirect → página puente en GitHub Pages (rama `gh-pages`) + conexión automática en *Conexión* (2026-12-16)
@@ -186,3 +188,4 @@ Reglas:
 | 2026-12-16 | Repo GitHub público creado; README reescrito como página de presentación (sirve de enlace de demo para DevCenter). Deploy key SSH generada. | 👤 Agregar deploy key con escritura → 🤖 push. 👤 Terminar formulario DevCenter con el link del repo. |
 | 2026-12-16 | Código subido a GitHub. Definida la configuración de scopes de la app (Authorization Code + Refresh Token + PKCE, sólo negocio Mercado Libre, sin permisos extra ni tópicos). | 👤 Enviar a validación y esperar el email de aprobación. |
 | 2026-12-16 | ML rechazó `localhost` como Redirect URI. Se creó la página puente en GitHub Pages y la conexión automática. | 👤 Activar GitHub Pages, cargar el nuevo Redirect URI en DevCenter y enviar a validación. |
+| 2026-12-16 | App enviada a validación; figura "En revisión" en DevCenter. Se pausa el desarrollo hasta la aprobación, para no construir sobre datos sin verificar. | 👤 Al aprobarse: cargar App ID y Secret Key en `backend/.env`, conectar la cuenta → correr `scripts.ml_probe` (única vez). |
