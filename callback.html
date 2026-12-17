@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Evaluación de Mercado · Conectando…</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 64px auto; padding: 0 16px; color: #1b1f24; }
+    code, textarea { font-family: ui-monospace, monospace; font-size: 12px; }
+    textarea { width: 100%; height: 80px; }
+    .muted { color: #5f6b7a; }
+    button { padding: 8px 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Evaluación de Mercado</h1>
+  <p id="msg">Volviendo a la aplicación…</p>
+  <div id="fallback" hidden>
+    <p>Si la aplicación no se abrió (¿está corriendo <code>npm run dev</code>?), copiá esta URL y pegala en la pantalla <b>Conexión</b>:</p>
+    <textarea id="url" readonly></textarea>
+    <p><button id="copy">Copiar</button> <span class="muted">El código vence en pocos minutos y se puede usar una sola vez.</span></p>
+  </div>
+  <script>
+    // Página puente del OAuth de Mercado Libre: reenvía code + state a la app local.
+    // No guarda ni envía datos a ningún otro lado.
+    (function () {
+      var APP = 'http://localhost:5173/conexion';
+      var q = new URLSearchParams(location.search);
+      var code = q.get('code'), state = q.get('state'), error = q.get('error');
+      var full = location.href;
+      history.replaceState(null, '', location.pathname); // saca el código de la barra/historial
+      if (error) {
+        document.getElementById('msg').textContent = 'Mercado Libre devolvió un error: ' + error;
+        return;
+      }
+      if (!code || !state) {
+        document.getElementById('msg').textContent = 'Esta página sólo se usa al conectar la cuenta de Mercado Libre.';
+        return;
+      }
+      document.getElementById('url').value = full;
+      document.getElementById('fallback').hidden = false;
+      document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(full); };
+      location.replace(APP + '?code=' + encodeURIComponent(code) + '&state=' + encodeURIComponent(state));
+    })();
+  </script>
+</body>
+</html>
