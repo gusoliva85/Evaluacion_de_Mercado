@@ -57,6 +57,7 @@ Reglas:
 - [-] 👤 Crear aplicación en DevCenter (ver `DOCUMENTACION.md` §3.2): scopes `read` + `offline_access`, PKCE, redirect URI — bloqueado el 2026-12-09 ("no tenés permisos…"); **desbloqueado el 2026-12-16**: el formulario de creación ya está disponible. Falta completarlo
 - [x] 👤 Revisar tipo de cuenta: es cuenta personal titular; se agregó validación biométrica (2026-12-09). Sigue bloqueado. Se decide usar sólo la cuenta propia (no la del socio)
 - [ ] 👤 Enviar solicitud de habilitación al equipo de Open Platform (texto en `DOCUMENTACION.md` §3.6) y registrar respuesta
+- [ ] 👤 Esperar aprobación de la app (ML la revisa y avisa por email)
 - [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
 - [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
 - [ ] 👤 Si DevCenter rechaza `localhost` como redirect: decidir dominio propio o túnel HTTPS
@@ -75,6 +76,7 @@ Reglas:
 - [x] Script de validación única `scripts.ml_probe` (~9 llamadas, guarda respuestas crudas)
 - [-] 👤 Formulario de DevCenter: propósito **Personal** (decisión del usuario: sólo consulta), uso previsto "Consultar métricas e informes", enlace de demo = README del repo público
 - [ ] 👤 Correr `uv run python -m scripts.ml_probe` una vez conectada la cuenta
+- [ ] 🤖 Evaluar token de aplicación (flujo *Client Credentials*, habilitado en la app) para recursos públicos sin depender de la cuenta conectada
 - [ ] 🤖 **Validar cada endpoint contra la API real** y ajustar el parseo a las respuestas reales
 - [ ] 🤖 Registrar qué endpoints quedaron habilitados/denegados para nuestra app (tabla en `DOCUMENTACION.md` §3.5)
 - [ ] 🤖 Detalle de producto en pantalla propia (atributos, marca, modelo, GTIN, vendedor)
@@ -181,3 +183,4 @@ Reglas:
 | 2026-12-09 | Cuenta revisada: personal y titular; se agregó validación por huella. DevCenter sigue negando la creación. | 👤 Reintentar en 24–48 h (la validación puede demorar en propagarse) y, si sigue, enviar solicitud a Open Platform (§3.6). |
 | 2026-12-16 | ML habilitó el formulario de creación de apps. Se agregó caché por capturas y script de validación con pocas llamadas. 20 tests OK. | 👤 Completar formulario, cargar `.env`, conectar y correr `scripts.ml_probe` → 🤖 ajustar parseo con las respuestas guardadas. |
 | 2026-12-16 | Repo GitHub público creado; README reescrito como página de presentación (sirve de enlace de demo para DevCenter). Deploy key SSH generada. | 👤 Agregar deploy key con escritura → 🤖 push. 👤 Terminar formulario DevCenter con el link del repo. |
+| 2026-12-16 | Código subido a GitHub. Definida la configuración de scopes de la app (Authorization Code + Refresh Token + PKCE, sólo negocio Mercado Libre, sin permisos extra ni tópicos). | 👤 Enviar a validación y esperar el email de aprobación. |

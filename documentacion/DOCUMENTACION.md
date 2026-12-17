@@ -70,6 +70,20 @@ npm run dev                              # http://localhost:5173
 | Permisos funcionales | Sólo lectura de lo que la consola exija. **No** pedir Publicidad, Mensajería, Ventas/Envíos ni gestión de publicaciones. Si aparece *Métricas del negocio*, se puede habilitar en lectura. |
 | Notificaciones (topics) | Ninguna (dejar vacío) |
 
+**Formulario real (verificado el 16/12/2026).** Pantalla 1: propósito *Personal*, rango de usuarios más bajo, uso previsto *Consultar métricas e informes*, descripción de 150 caracteres como máximo, enlace de demo `https://github.com/gusoliva85/Evaluacion_de_Mercado`. Pantalla 2 "Configuración y scopes":
+
+| Campo | Valor |
+|---|---|
+| Redirect URIs | `https://localhost:8000/api/v1/auth/mercadolibre/callback` (después tocar *Agregar Redirect URI*) |
+| Flujos OAuth | ✅ Authorization Code · ✅ Refresh Token · ✅ Client Credentials (venía marcado; útil a futuro, ver ROADMAP) |
+| PKCE | ✅ |
+| Negocios | ✅ Mercado Libre · ❌ VIS |
+| Permisos | *Usuarios*: viene fijo; si deja elegir, sólo lectura. Todos los demás: **Sin acceso** |
+| Tópicos | Ninguno |
+| Notificaciones callbacks URL | Vacío |
+
+ML **revisa** la aplicación antes de habilitarla y avisa por email.
+
 3. Guardar. DevCenter muestra **App ID** (= `client_id`) y **Secret Key** (= `client_secret`).
 4. Completar `backend/.env`:
 
