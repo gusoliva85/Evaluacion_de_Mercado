@@ -45,7 +45,7 @@ Reglas:
 - [x] Frontend: React + TS + Vite + React Router + React Query; tokens de diseño; tema claro/oscuro
 - [x] Frontend: cliente HTTP único con manejo de errores tipado
 - [x] Documentación: arquitectura, documentación operativa, roadmap, skill de flujo de trabajo
-- [-] 🤖 Git inicializado y primer commit; repo remoto público `github.com/gusoliva85/Evaluacion_de_Mercado` con deploy key SSH propia (alias `github-evalmercado`). Falta que el usuario agregue la deploy key para hacer el push
+- [-] 🤖 Git inicializado y primer commit; repo remoto público `github.com/gusoliva85/Evaluacion_de_Mercado` con deploy key SSH propia (configurada en `core.sshCommand` del repo). Falta que el usuario agregue la deploy key para hacer el push
 - [ ] 🤖 Script único para levantar backend + frontend (`make dev` o similar)
 
 ## Fase 1 — Mercado Libre: acceso y visualización
