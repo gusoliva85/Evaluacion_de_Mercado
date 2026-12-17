@@ -1,0 +1,105 @@
+"""DTOs de dominio, independientes del marketplace. Todo conector traduce la respuesta de su
+API a estos tipos; servicios, API y frontend sólo conocen estos tipos."""
+
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+
+class CategoryOut(BaseModel):
+    id: str
+    name: str
+    parent_id: str | None = None
+
+
+class CategoryDetailOut(CategoryOut):
+    path: list[CategoryOut] = []
+    children: list[CategoryOut] = []
+    total_items: int | None = None
+
+
+class Listing(BaseModel):
+    """Una publicación o un producto de catálogo, normalizado."""
+
+    source: str
+    entity_type: str  # ITEM | PRODUCT
+    id: str
+    title: str | None = None
+    price: Decimal | None = None
+    currency: str | None = None
+    permalink: str | None = None
+    thumbnail: str | None = None
+    condition: str | None = None
+    category_id: str | None = None
+    seller_id: str | None = None
+    free_shipping: bool | None = None
+    sold_quantity: int | None = None  # dato parcial; NO es venta total del mercado
+
+
+class HighlightEntry(BaseModel):
+    position: int
+    entity_type: str
+    entity_id: str
+    listing: Listing | None = None
+
+
+class BestSellersOut(BaseModel):
+    source: str
+    site_id: str
+    category_id: str
+    captured_at: datetime
+    snapshot_id: int | None = None
+    from_cache: bool = False
+    entries: list[HighlightEntry]
+
+
+class TrendKeyword(BaseModel):
+    position: int
+    keyword: str
+    url: str | None = None
+
+
+class TrendsOut(BaseModel):
+    source: str
+    site_id: str
+    category_id: str | None
+    captured_at: datetime
+    snapshot_id: int | None = None
+    from_cache: bool = False
+    keywords: list[TrendKeyword]
+
+
+class PriceStats(BaseModel):
+    count: int
+    currency: str | None
+    min: Decimal | None = None
+    max: Decimal | None = None
+    mean: Decimal | None = None
+    median: Decimal | None = None
+    p25: Decimal | None = None
+    p75: Decimal | None = None
+
+
+class SearchOut(BaseModel):
+    source: str
+    query: str | None
+    category_id: str | None
+    mode: (
+        str  # listings | catalog (fallback cuando la búsqueda de publicaciones no está habilitada)
+    )
+    total: int | None
+    offset: int
+    limit: int
+    results: list[Listing]
+    price_stats: PriceStats
+    available_sorts: list[dict] = []
+    notice: str | None = None
+
+
+class SnapshotSummary(BaseModel):
+    id: int
+    kind: str  # ranking | trends
+    category_id: str | None
+    captured_at: datetime
+    entries: int

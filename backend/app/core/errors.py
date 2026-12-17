@@ -1,0 +1,53 @@
+"""Errores de dominio. Las capas internas lanzan estas excepciones; la capa HTTP las traduce
+a respuestas JSON uniformes ({"error": {"code", "message", "details"}})."""
+
+from typing import Any
+
+
+class AppError(Exception):
+    status_code = 500
+    code = "internal_error"
+
+    def __init__(self, message: str, details: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.details = details or {}
+
+
+class ConfigurationError(AppError):
+    status_code = 500
+    code = "configuration_error"
+
+
+class NotAuthenticatedError(AppError):
+    """No hay cuenta de Mercado Libre conectada o el token ya no sirve."""
+
+    status_code = 401
+    code = "not_authenticated"
+
+
+class OAuthError(AppError):
+    status_code = 400
+    code = "oauth_error"
+
+
+class UpstreamPermissionError(AppError):
+    """El marketplace rechazó la consulta por permisos/políticas (401/403)."""
+
+    status_code = 403
+    code = "upstream_forbidden"
+
+
+class UpstreamNotFoundError(AppError):
+    status_code = 404
+    code = "upstream_not_found"
+
+
+class UpstreamRateLimitError(AppError):
+    status_code = 429
+    code = "upstream_rate_limited"
+
+
+class UpstreamError(AppError):
+    status_code = 502
+    code = "upstream_error"

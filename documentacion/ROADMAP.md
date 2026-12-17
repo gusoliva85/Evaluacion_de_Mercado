@@ -1,0 +1,183 @@
+# Roadmap
+
+> **Norte del proyecto:** saber qué productos tienen demanda en Argentina, cuánto cuesta traerlos de afuera puestos acá, y cuánto se gana — con datos obtenidos por vías oficiales.
+
+## Cómo se usa este documento
+
+| Marca | Significado |
+|---|---|
+| `[x]` | Hecho y verificado |
+| `[-]` | Empezado / parcialmente hecho / bloqueado (anotar por qué) |
+| `[ ]` | Sin tocar |
+
+Reglas:
+1. Al terminar una tarea se marca `[x]` y se anota la fecha si es relevante. No se marca nada que no esté verificado.
+2. Las tareas se pueden reescribir, dividir o mover de fase; **no se borran** tareas hechas.
+3. Si aparece trabajo nuevo, se agrega en la fase que corresponda (o en *Ideas / backlog*).
+4. Cada cambio relevante se registra en la [Bitácora](#bitácora) al final.
+5. 👤 = tarea manual de ustedes (cuentas, solicitudes, decisiones). 🤖 = tarea de desarrollo.
+
+## Resumen de estado
+
+| Fase | Objetivo | Estado |
+|---|---|---|
+| 0 | Fundaciones del proyecto | ✅ Completa |
+| 1 | Mercado Libre: acceso + visualización de datos | 🟡 Código listo; acceso a DevCenter habilitado, falta crear la app y validar |
+| 2 | Histórico y capturas automáticas | 🟡 Persistencia lista; falta automatizar y graficar |
+| 3 | Solicitudes de acceso a plataformas internacionales | ⚪ Sin empezar |
+| 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
+| 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
+| 6 | Recomendaciones (qué traer, de dónde) | ⚪ Sin empezar |
+| 7 | Operación: login, despliegue, calidad | ⚪ Sin empezar |
+| 8 | Evolución de diseño y UX | ⚪ Continuo |
+
+---
+
+## Fase 0 — Fundaciones
+
+- [x] Leer e interpretar la investigación de APIs (`guia_apis_marketplaces.md`)
+- [x] Definir arquitectura (`ARQUITECTURA.md`) y decisiones iniciales (ADR 001–008)
+- [x] Estructura de monorepo: `backend/` y `frontend/` separados
+- [x] Backend: FastAPI por capas (api → services → connectors/repositories), configuración por `.env`
+- [x] Backend: errores de dominio con respuesta JSON uniforme
+- [x] Backend: SQLAlchemy + Alembic con migración inicial
+- [x] Backend: tests automatizados con API de ML simulada (18 tests) + ruff
+- [x] Frontend: React + TS + Vite + React Router + React Query; tokens de diseño; tema claro/oscuro
+- [x] Frontend: cliente HTTP único con manejo de errores tipado
+- [x] Documentación: arquitectura, documentación operativa, roadmap, skill de flujo de trabajo
+- [-] 🤖 Git inicializado y primer commit; repo remoto público `github.com/gusoliva85/Evaluacion_de_Mercado` con deploy key SSH propia (alias `github-evalmercado`). Falta que el usuario agregue la deploy key para hacer el push
+- [ ] 🤖 Script único para levantar backend + frontend (`make dev` o similar)
+
+## Fase 1 — Mercado Libre: acceso y visualización
+
+**Objetivo:** ver con datos reales más vendidos, tendencias y precios de Mercado Libre Argentina.
+
+### 1.1 Acceso (👤 manual)
+- [ ] 👤 Cuenta ML Argentina con datos/identidad validados
+- [-] 👤 Crear aplicación en DevCenter (ver `DOCUMENTACION.md` §3.2): scopes `read` + `offline_access`, PKCE, redirect URI — bloqueado el 2026-12-09 ("no tenés permisos…"); **desbloqueado el 2026-12-16**: el formulario de creación ya está disponible. Falta completarlo
+- [x] 👤 Revisar tipo de cuenta: es cuenta personal titular; se agregó validación biométrica (2026-12-09). Sigue bloqueado. Se decide usar sólo la cuenta propia (no la del socio)
+- [ ] 👤 Enviar solicitud de habilitación al equipo de Open Platform (texto en `DOCUMENTACION.md` §3.6) y registrar respuesta
+- [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
+- [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
+- [ ] 👤 Si DevCenter rechaza `localhost` como redirect: decidir dominio propio o túnel HTTPS
+
+### 1.2 Integración (🤖)
+- [x] OAuth 2.0 + PKCE + state de un solo uso; flujo por callback y por pegado manual
+- [x] Tokens cifrados en BD; renovación preventiva y ante 401; refresh rotativo con lock
+- [x] Cliente HTTP con reintentos/backoff (429/5xx), mapeo de errores de ML
+- [x] Categorías raíz (cache 24 h) y navegación por subcategorías
+- [x] Más vendidos (`/highlights`) enriquecidos con `/items/bulk` (fallback `/items?ids=`) y `/products/{id}`
+- [x] Tendencias generales y por categoría (`/trends`)
+- [x] Búsqueda de publicaciones con estadísticas de precio (min, p25, mediana, promedio, p75, max)
+- [x] Fallback a catálogo de productos si la búsqueda de publicaciones está prohibida
+- [x] Detalle de publicación/producto con snapshot de precio
+- [x] Caché por capturas para ahorrar llamadas (ranking 6 h, tendencias 24 h) + botón "Actualizar desde ML"
+- [x] Script de validación única `scripts.ml_probe` (~9 llamadas, guarda respuestas crudas)
+- [-] 👤 Formulario de DevCenter: propósito **Personal** (decisión del usuario: sólo consulta), uso previsto "Consultar métricas e informes", enlace de demo = README del repo público
+- [ ] 👤 Correr `uv run python -m scripts.ml_probe` una vez conectada la cuenta
+- [ ] 🤖 **Validar cada endpoint contra la API real** y ajustar el parseo a las respuestas reales
+- [ ] 🤖 Registrar qué endpoints quedaron habilitados/denegados para nuestra app (tabla en `DOCUMENTACION.md` §3.5)
+- [ ] 🤖 Detalle de producto en pantalla propia (atributos, marca, modelo, GTIN, vendedor)
+- [ ] 🤖 Ranking filtrado por atributo (p. ej. marca) — `?attribute=&attributeValue=`
+- [ ] 🤖 Comisiones de venta de ML por categoría/precio (necesario para Fase 5)
+
+### 1.3 Visualización (🤖)
+- [x] Pantalla *Conexión*
+- [x] Pantalla *Más vendidos* (Top 20, precios, imágenes, envío gratis, estadísticas)
+- [x] Pantalla *Tendencias* (chips clicables → búsqueda)
+- [x] Pantalla *Búsqueda y precios*
+- [x] Pantalla *Histórico* (lista de capturas)
+- [ ] 🤖 Paginación en búsqueda (más de 50 resultados)
+- [ ] 🤖 Exportar a CSV/Excel (ranking, búsqueda)
+
+**Criterio de cierre de Fase 1:** las 5 pantallas muestran datos reales de ML, y está documentado qué datos entrega y cuáles no.
+
+## Fase 2 — Histórico y capturas automáticas
+
+- [x] Modelo de snapshots (rankings, tendencias, precios) con fecha UTC
+- [x] Cada consulta de ranking/tendencias se guarda automáticamente
+- [ ] 🤖 Lista de "categorías vigiladas" (elegidas por ustedes) en BD + pantalla para gestionarlas
+- [ ] 🤖 Scheduler: ranking diario y tendencias semanales de las categorías vigiladas (`backend/app/jobs/`)
+- [ ] 🤖 Ver una captura concreta y compararla con la anterior (entra / sale / sube / baja)
+- [ ] 🤖 Gráfico de evolución de posición de un producto en el ranking
+- [ ] 🤖 Gráfico de evolución de precio de un producto
+- [ ] 🤖 Detección de "nuevos en el top" y "tendencias en ascenso"
+- [ ] 🤖 Política de retención/limpieza de snapshots
+
+## Fase 3 — Solicitudes de acceso internacionales (👤, en paralelo con 1 y 2)
+
+> Pedirlas temprano: las aprobaciones pueden demorar. Textos en `guia_apis_marketplaces.md`.
+
+- [ ] 👤 AliExpress: alta en Portals/Open Platform y solicitud de Affiliate API (búsqueda, detalle, envío a AR)
+- [ ] 👤 Alibaba.com: solicitud buyer-side (Product Search/Detail, Supplier, MOQ, tiered pricing)
+- [ ] 👤 eBay: cuenta Developer + keyset de producción para Browse API
+- [ ] 👤 Temu: solicitud de Research Project (baja prioridad, aprobación incierta)
+- [ ] 👤 Registrar respuesta de cada plataforma (aprobado / rechazado / fecha / alcance) en `DOCUMENTACION.md` §4
+- [ ] 👤 Decidir fuente de tipo de cambio (oficial BCRA, MEP, CCL, tarjeta) para los cálculos
+
+## Fase 4 — Conectores internacionales y emparejamiento
+
+- [ ] 🤖 Modelo de datos: `products` normalizados (marca, modelo, GTIN, atributos), `supplier_offers`, `product_matches`
+- [ ] 🤖 Conector eBay (Browse API) — el más rápido de habilitar
+- [ ] 🤖 Conector AliExpress (firma de parámetros, métodos habilitados en consola)
+- [ ] 🤖 Conector Alibaba (o carga manual de cotizaciones si no hay API aprobable)
+- [ ] 🤖 Carga manual de ofertas/cotizaciones de proveedores (siempre disponible como respaldo)
+- [ ] 🤖 Emparejamiento ML ↔ internacional con nivel: exacta / alta / aproximada / no comparable (guía §12)
+- [ ] 🤖 Pantalla de comparación: producto ML vs. ofertas internacionales
+- [ ] 🤖 Conector Temu (sólo si aprueban)
+
+## Fase 5 — Costos de importación y rentabilidad
+
+- [ ] 🤖 Tipo de cambio diario guardado (`exchange_rates`)
+- [ ] 🤖 Escenarios de importación: flete, seguro, aranceles/tributos, despacho, certificaciones, transporte local (guía §14)
+- [ ] 🤖 Costos de venta en ML: comisión, envío, cuotas, publicidad, devoluciones
+- [ ] 🤖 Cálculo: costo puesto en Argentina, precio de venta objetivo, margen, ROI, punto de equilibrio
+- [ ] 🤖 Pantalla de simulador ("¿y si traigo 100 unidades?")
+- [ ] 👤 Validar supuestos impositivos/aduaneros con despachante o contador (no usar régimen de pequeños envíos para fines comerciales)
+
+## Fase 6 — Recomendaciones
+
+- [ ] 🤖 Score por producto: demanda (ranking + tendencia + estabilidad) × margen × riesgo (competencia, certificaciones, volumen/peso)
+- [ ] 🤖 Ranking de oportunidades: qué traer, de qué plataforma, a qué precio vender
+- [ ] 🤖 Explicación de cada recomendación (qué datos la justifican y cuáles faltan)
+- [ ] 🤖 Alertas: nueva oportunidad, cambio fuerte de precio, producto que entra al top
+
+## Fase 7 — Operación, seguridad y calidad
+
+- [ ] 🤖 Login propio para los 2 usuarios (obligatorio antes de exponer a internet)
+- [ ] 🤖 Migrar a PostgreSQL
+- [ ] 🤖 Docker / docker-compose
+- [ ] 🤖 Despliegue con HTTPS (habilita el callback OAuth automático)
+- [ ] 🤖 Backups de la base
+- [ ] 🤖 CI (tests + lint en cada push)
+- [ ] 🤖 Tests del frontend (Vitest + Testing Library)
+- [ ] 🤖 Generar tipos TS desde OpenAPI (evita desincronizar `api/types.ts`)
+- [ ] 🤖 Logs estructurados y registro de consumo de cuota por API
+
+## Fase 8 — Diseño y UX (continuo)
+
+- [x] Base visual con tokens (claro/oscuro), layout con navegación lateral, responsive básico
+- [ ] 🤖 Dashboard de inicio con resumen (top movimientos, tendencias nuevas, oportunidades)
+- [ ] 🤖 Librería de gráficos (evolución de precio/posición)
+- [ ] 🤖 Definir identidad visual (paleta, tipografía, logo)
+- [ ] 🤖 Evaluar librería de componentes / Tailwind
+- [ ] 🤖 Filtros avanzados y tablas ordenables
+
+## Ideas / backlog (sin fase asignada)
+
+- Análisis de competencia: cantidad de vendedores por producto, concentración, reputación.
+- Estacionalidad (comparar mismo período en años distintos, cuando haya histórico).
+- Keepa (pago) para histórico de precios de Amazon, si se justifica.
+- Notificaciones por Telegram/email.
+
+---
+
+## Bitácora
+
+| Fecha | Qué se hizo | Próximo paso |
+|---|---|---|
+| 2026-12-05 | Fase 0 completa. Fase 1: integración y pantallas implementadas y testeadas con API simulada. Verificado que la API de ML exige token para todo (403 sin token, incluso categorías). | 👤 Crear la app en DevCenter, completar `.env`, conectar la cuenta → 🤖 validar endpoints con datos reales. |
+| 2026-12-09 | Intento de crear la app en DevCenter: la cuenta no tiene permiso para crear aplicaciones; ML indica contactar a Open Platform. Fase 1 bloqueada en ese paso. | 👤 Revisar tipo de cuenta, probar con la cuenta del socio y enviar solicitud a Open Platform. 🤖 Mientras tanto se puede avanzar Fase 3 (pedir AliExpress/eBay). |
+| 2026-12-09 | Cuenta revisada: personal y titular; se agregó validación por huella. DevCenter sigue negando la creación. | 👤 Reintentar en 24–48 h (la validación puede demorar en propagarse) y, si sigue, enviar solicitud a Open Platform (§3.6). |
+| 2026-12-16 | ML habilitó el formulario de creación de apps. Se agregó caché por capturas y script de validación con pocas llamadas. 20 tests OK. | 👤 Completar formulario, cargar `.env`, conectar y correr `scripts.ml_probe` → 🤖 ajustar parseo con las respuestas guardadas. |
+| 2026-12-16 | Repo GitHub público creado; README reescrito como página de presentación (sirve de enlace de demo para DevCenter). Deploy key SSH generada. | 👤 Agregar deploy key con escritura → 🤖 push. 👤 Terminar formulario DevCenter con el link del repo. |

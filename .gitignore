@@ -1,0 +1,25 @@
+# Secretos
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Datos locales
+backend/data/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store

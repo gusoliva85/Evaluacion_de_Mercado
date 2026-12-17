@@ -1,0 +1,178 @@
+# Arquitectura del sistema
+
+> Documento vivo. Si cambia una decisión de arquitectura, se actualiza acá **y** se agrega una entrada en la sección [Decisiones (ADR)](#7-decisiones-de-arquitectura-adr).
+
+## 1. Visión
+
+Plataforma privada (2 usuarios) de **investigación de mercado**:
+
+1. Detectar qué se vende y qué se busca en **Mercado Libre Argentina** (rankings, tendencias, precios).
+2. Buscar esos productos (o equivalentes) en **plataformas internacionales** (AliExpress, Alibaba, Temu, eBay…).
+3. Estimar **costo puesto en Argentina, margen y riesgo**, y **recomendar** qué conviene traer y de dónde.
+
+Es puramente informativa: no publica, no compra, no redistribuye datos.
+
+## 2. Vista general
+
+```
+┌──────────────────────────┐        ┌───────────────────────────────────────────────────────┐
+│  FRONTEND (React + Vite) │  HTTP  │                BACKEND (FastAPI)                       │
+│                          │ /api/v1│                                                       │
+│  features/  (pantallas)  ├───────►│  api/        rutas HTTP + validación + errores        │
+│  api/       (cliente)    │  JSON  │    │                                                  │
+│  components/ (UI común)  │        │  services/   casos de uso (lógica de negocio)         │
+│  styles/    (tokens)     │        │    │            │                                     │
+└──────────────────────────┘        │  connectors/  repositories/                           │
+                                    │  (APIs externas) (acceso a BD)                        │
+                                    │    │            │                                     │
+                                    └────┼────────────┼─────────────────────────────────────┘
+                                         ▼            ▼
+                          Mercado Libre API      SQLite (dev) / PostgreSQL (prod)
+                          AliExpress, eBay…      tokens cifrados, categorías, snapshots
+                          (fases siguientes)
+```
+
+**Regla de oro:** el navegador **sólo** habla con nuestro backend. Credenciales, tokens y llamadas a marketplaces viven exclusivamente en el backend.
+
+## 3. Backend
+
+**Stack:** Python ≥ 3.12 · FastAPI · SQLAlchemy 2 · Alembic · httpx · pydantic-settings · cryptography (Fernet) · pytest · ruff · `uv` como gestor.
+
+### 3.1 Capas y responsabilidades
+
+```
+backend/app/
+├── main.py                  # create_app(): middlewares, handlers, routers, cliente HTTP compartido
+├── core/                    # transversal, sin dependencias de negocio
+│   ├── config.py            # Settings (ÚNICO lugar que lee variables de entorno)
+│   ├── errors.py            # jerarquía de errores de dominio (AppError → status + code)
+│   ├── security.py          # cifrado de tokens en reposo
+│   └── logging.py
+├── db/                      # engine, sesión, Base declarativa, helpers de fecha UTC
+├── models/                  # tablas ORM (qué se persiste)
+├── schemas/                 # DTOs Pydantic: contrato con el frontend + modelo de dominio común
+├── connectors/              # ADAPTADORES a APIs externas (uno por marketplace)
+│   ├── base.py              # contratos comunes (TokenProvider, …)
+│   └── mercadolibre/
+│       ├── oauth.py         # URLs y canje de tokens (sin estado)
+│       ├── http.py          # cliente: auth, reintentos, 401→refresh, mapeo de errores
+│       └── connector.py     # endpoints concretos → DTOs de dominio (normalización)
+├── repositories/            # consultas a BD (sin lógica de negocio)
+├── services/                # casos de uso; orquestan conectores + repositorios
+└── api/
+    ├── deps.py              # inyección de dependencias (ensambla servicios)
+    ├── errors.py            # AppError → JSON {"error": {code, message, details}}
+    └── v1/routes/           # endpoints HTTP finos (validan y delegan en services)
+```
+
+**Dirección de dependencias (nunca al revés):**
+
+```
+api → services → (connectors | repositories) → (schemas | models | core)
+```
+
+- `routes` no contienen lógica: validan parámetros y llaman a un servicio.
+- `services` no conocen HTTP (ni `Request` ni status codes): lanzan `AppError`.
+- `connectors` no conocen la BD; devuelven **DTOs de dominio** (`schemas/market.py`), nunca JSON crudo del marketplace.
+- `repositories` no llaman a APIs externas.
+
+### 3.2 Patrón conector (clave para crecer)
+
+Cada marketplace es un **adaptador** que traduce su API a los mismos tipos de dominio (`Listing`, `TrendKeyword`, …). Agregar AliExpress = crear `connectors/aliexpress/` con la misma forma (`http.py`, `connector.py`, normalización) sin tocar servicios ni frontend existentes. Las particularidades (firma de AliExpress, OAuth de ML, App Token de Temu) quedan encapsuladas en su carpeta.
+
+### 3.3 Autenticación con Mercado Libre
+
+- OAuth 2.0 Authorization Code + **PKCE** + `state` de un solo uso (tabla `oauth_pending_authorizations`, vence a los 15 min).
+- Tokens **cifrados** con Fernet (`TOKEN_ENCRYPTION_KEY`) en `oauth_tokens`.
+- Renovación **preventiva** (5 min antes de `expires_at`) y **reactiva** (ante un 401, una sola vez).
+- El refresh token es **rotativo y de un solo uso**: se persiste el nuevo y se hace `commit` inmediato; un `Lock` evita dos renovaciones simultáneas.
+- Dos formas de completar la autorización: callback directo (`/auth/mercadolibre/callback`, requiere backend en HTTPS) o **pegado manual** de la URL de retorno (`/auth/mercadolibre/manual`) para desarrollo local.
+
+### 3.4 Resiliencia y errores
+
+| Situación | Comportamiento |
+|---|---|
+| 429 / 5xx / error de red | Reintento con backoff exponencial (respeta `Retry-After`), máx. `ML_MAX_RETRIES` |
+| 401 | Renueva token y reintenta 1 vez; si persiste → `upstream_forbidden` |
+| 403 | `upstream_forbidden` con el código/mensaje de ML en `details` (para diagnosticar permisos) |
+| Búsqueda de publicaciones prohibida (403) | Fallback automático a **catálogo de productos** con aviso `notice` |
+| Un producto del ranking falla | Se loguea y el ranking se devuelve igual (entrada sin detalle) |
+| `/items/bulk` no existe (404) | Fallback a `/items?ids=` |
+
+Toda respuesta de error tiene la forma `{"error": {"code", "message", "details"}}` y el frontend la muestra con `ErrorBox`.
+
+### 3.5 Datos e histórico
+
+Las APIs dan "la foto de hoy"; **el histórico lo construimos nosotros** guardando capturas fechadas:
+
+| Tabla | Contenido |
+|---|---|
+| `oauth_tokens` | tokens cifrados por proveedor |
+| `oauth_pending_authorizations` | `state` + `code_verifier` de autorizaciones en curso |
+| `categories` | cache del árbol de categorías (TTL 24 h) |
+| `ranking_snapshots` / `ranking_entries` | cada consulta de Más vendidos: posición, tipo, id, título, precio |
+| `trend_snapshots` / `trend_entries` | cada consulta de Tendencias |
+| `price_snapshots` | precio observado de cada publicación/producto en el tiempo |
+
+Fechas siempre en **UTC**. Precios como `Numeric(14,2)` (nunca float). Esquema versionado con **Alembic** (`backend/alembic/versions/`).
+
+Tablas previstas para fases siguientes (ver ROADMAP): `products` normalizados (marca/modelo/GTIN), `supplier_offers`, `product_matches` (nivel de coincidencia), `exchange_rates`, `import_cost_scenarios`, `recommendations`.
+
+## 4. Frontend
+
+**Stack:** React 19 · TypeScript (strict) · Vite · React Router · TanStack Query · CSS con tokens (variables) · oxlint.
+
+```
+frontend/src/
+├── main.tsx              # punto de entrada
+├── app/                  # router.tsx (rutas) + providers.tsx (React Query, etc.)
+├── api/
+│   ├── client.ts         # ÚNICO fetch del proyecto; convierte errores en ApiError
+│   ├── types.ts          # espejo de backend/app/schemas (mantener sincronizado)
+│   └── endpoints.ts      # funciones por recurso + claves de cache (qk)
+├── components/           # UI reutilizable y "tonta" (Layout, tablas, feedback…)
+├── features/             # una carpeta por pantalla/dominio (connection, bestsellers, trends, search, history, categories)
+├── lib/                  # utilidades puras (formato de moneda/fechas)
+└── styles/
+    ├── tokens.css        # colores, tipografía, espacios, radios (tema claro/oscuro)
+    └── global.css        # clases base
+```
+
+Principios:
+
+- **Estado del servidor = React Query.** No duplicar datos del backend en estado local. Claves de cache centralizadas en `qk`.
+- **Estado de navegación en la URL** (`?cat=MLA1055&q=…`): las vistas son linkeables y sobreviven a recargas.
+- **Sin refetch automático** al enfocar la ventana: cada consulta consume cuota de ML y genera snapshots.
+- **Rediseño preparado:** todo valor visual sale de `tokens.css`. Migrar a Tailwind o a una librería de componentes es reemplazar `styles/` y `components/` sin tocar `api/` ni la lógica de `features/`.
+- En desarrollo, Vite hace proxy de `/api` → `http://127.0.0.1:8000`. En producción, `VITE_API_BASE` define la URL del backend.
+
+## 5. Seguridad
+
+- Secretos sólo en `backend/.env` (ignorado por git). `.env.example` documenta las variables sin valores.
+- Tokens cifrados en reposo; nunca se loguean (httpx a nivel WARNING; los errores no incluyen tokens).
+- Scopes mínimos en ML: `read` (+ `offline_access`). Nada de `write`.
+- **La app todavía no tiene login propio.** Es segura sólo corriendo en `localhost`. Antes de publicarla en un servidor hay que agregar autenticación (ver ROADMAP, Fase 7).
+- No hay scraping: sólo APIs oficiales y permisos concedidos (ver `guia_apis_marketplaces.md` §13).
+
+## 6. Cómo escala
+
+| Cuando… | Cambiar a… |
+|---|---|
+| Haya capturas programadas | Scheduler (APScheduler en proceso → luego cron/worker separado) en `backend/app/jobs/` |
+| Haya muchos datos o se despliegue | PostgreSQL (`DATABASE_URL=postgresql+psycopg://…`; las migraciones ya son compatibles) |
+| Las consultas a ML sean muchas | Cache HTTP + cola de trabajos (RQ/Celery + Redis) |
+| Se publique en internet | Login (2 usuarios), HTTPS, gestor de secretos, backups, Docker |
+| El frontend crezca | Librería de componentes + gráficos (Recharts/ECharts) dentro de `components/` |
+
+## 7. Decisiones de arquitectura (ADR)
+
+| # | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| 001 | 2026-12-05 | Monorepo con `backend/` y `frontend/` separados, comunicados sólo por HTTP/JSON | Independencia de evolución y despliegue |
+| 002 | 2026-12-05 | Backend Python + FastAPI | Ecosistema de datos/análisis (fases de rentabilidad y scoring), tipado con Pydantic, docs OpenAPI automáticas |
+| 003 | 2026-12-05 | SQLAlchemy **síncrono** + rutas `def` | 2 usuarios: simplicidad > concurrencia. FastAPI ejecuta rutas síncronas en threadpool. Migrable a async si hiciera falta |
+| 004 | 2026-12-05 | SQLite en desarrollo, PostgreSQL al desplegar | Cero instalación hoy; misma ORM/migraciones |
+| 005 | 2026-12-05 | Patrón conector (adaptador) por marketplace con DTOs de dominio comunes | Agregar plataformas sin tocar servicios/UI |
+| 006 | 2026-12-05 | OAuth con PKCE + pegado manual de URL de retorno | ML exige redirect HTTPS; en local no hay HTTPS |
+| 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |
+| 008 | 2026-12-05 | Frontend React + TS + React Query + CSS tokens | Estándar, tipado, cache de servidor resuelto; diseño reemplazable |
