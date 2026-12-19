@@ -47,12 +47,16 @@
   --c-danger: #b3261e;
   --c-danger-bg: #f9e3df;
 
-  /* --- Neumorphism --- */
-  --neu-raised: 9px 9px 20px rgb(var(--stone-shadow) / 42%), -9px -9px 20px rgb(255 255 255 / 92%);
-  --neu-raised-hover: 14px 14px 30px rgb(var(--stone-shadow) / 48%), -12px -12px 28px rgb(255 255 255 / 100%);
-  --neu-raised-sm: 5px 5px 12px rgb(var(--stone-shadow) / 40%), -5px -5px 12px rgb(255 255 255 / 92%);
-  --neu-inset: inset 5px 5px 11px rgb(var(--stone-shadow) / 42%), inset -5px -5px 11px rgb(255 255 255 / 90%);
-  --neu-inset-sm: inset 3px 3px 7px rgb(var(--stone-shadow) / 40%), inset -3px -3px 7px rgb(255 255 255 / 90%);
+  /* --- Neumorphism (suave: sólo tarjetas principales, botones y campos) --- */
+  --neu-raised: 6px 6px 16px rgb(var(--stone-shadow) / 26%), -6px -6px 16px rgb(255 255 255 / 80%);
+  --neu-raised-hover: 9px 9px 22px rgb(var(--stone-shadow) / 32%), -8px -8px 20px rgb(255 255 255 / 90%);
+  --neu-raised-sm: 3px 3px 8px rgb(var(--stone-shadow) / 24%), -3px -3px 8px rgb(255 255 255 / 80%);
+  --neu-inset: inset 2px 2px 5px rgb(var(--stone-shadow) / 26%), inset -2px -2px 5px rgb(255 255 255 / 80%);
+  --neu-inset-sm: inset 1px 1px 3px rgb(var(--stone-shadow) / 24%), inset -1px -1px 3px rgb(255 255 255 / 70%);
+  /* Superficie plana para elementos secundarios (sin efecto) */
+  --flat-fill: rgb(var(--stone-shadow) / 11%);
+  --flat-fill-hover: rgb(var(--stone-shadow) / 17%);
+  --hairline: 1px solid rgb(var(--stone-shadow) / 22%);
   --glow-rocket: 0 0 0 1px rgb(255 90 10 / 35%), 0 10px 30px -6px var(--rocket-glow);
 
   /* --- Glass --- */
