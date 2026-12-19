@@ -203,8 +203,8 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 
 | Pantalla | Qué muestra | Fuente ML |
 |---|---|---|
-| **Lo más vendido** (portada) | Resumen por rubro: ranking de más vendidos (cuando ML lo habilite), lo más buscado general y por rubro, publicaciones por rubro. **Lee sólo datos guardados: 0 llamadas.** Botón "Descargar" por rubro (~3 llamadas, una vez) o para todos los pendientes (con confirmación y 1 llamada por segundo) | `/mercadolibre/overview` |
-| **Rubro** (`/rubros/{id}`) | Ranking completo del rubro, 50 términos más buscados, subrubros con barras de publicaciones | `/highlights`, `/trends`, `/categories/{id}` |
+| **Lo más pedido** (portada) | **Productos más pedidos en Argentina**: los 20 términos más buscados, con 3 productos de catálogo por término (sin repetir), filtrables por público (Hombre, Mujer, Niños, Bebés, Unisex, General) y agrupados por rango de precio cuando ML informe precios. Cada producto indica la búsqueda que lo trajo. Botón "Armar lista" (≈1 llamada por término faltante, con confirmación). Debajo, resumen por rubro: ranking de más vendidos (cuando ML lo habilite), lo más buscado general y por rubro, publicaciones por rubro. **Lee sólo datos guardados: 0 llamadas.** Botón "Descargar" por rubro (~3 llamadas, una vez) o para todos los pendientes (con confirmación y 1 llamada por segundo) | `/mercadolibre/overview` |
+| **Rubro** (`/rubros/{id}`) | Productos más pedidos del rubro (top 5 términos → productos; se completa solo al abrir, ≤ 5 llamadas la primera vez), ranking completo del rubro, 50 términos más buscados, subrubros con barras de publicaciones | `/highlights`, `/trends`, `/categories/{id}` |
 | **Lo más buscado** | 50 términos más buscados, generales o por categoría. Clic → catálogo | `/trends` ✅ |
 | **Catálogo** | Fichas de producto: fotos, marca, modelo, atributos, características. Ficha completa al hacer clic | `/products/search`, `/products/{id}` ✅ |
 | **Categorías** | Árbol navegable con cantidad de publicaciones por categoría y subcategoría (barras) | `/sites/MLA/categories`, `/categories/{id}` ✅ |
@@ -217,6 +217,7 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 **Cómo interpretar los datos (importante):**
 - *Más vendidos* = **posición** en el ranking, no unidades vendidas.
 - *Tendencias* = **búsquedas**, no ventas.
+- *Lo más pedido* = productos de catálogo que aparecen al buscar los términos más buscados. Es demanda por **búsquedas**, no un ranking de ventas; cuando ML habilite `/highlights` se reemplaza por el ranking real (`source` en la respuesta lo indica).
 - `sold_quantity`, si aparece, es parcial y no representa ventas totales del mercado.
 - Las estadísticas de precio usan sólo la moneda predominante (no mezcla ARS con USD).
 
@@ -238,6 +239,7 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/trends?category_id=&refresh=false` | Tendencias + snapshot (reutiliza captura < 24 h salvo `refresh=true`) |
 | GET | `/mercadolibre/search?q=&category_id=&sort=&limit=&offset=` | Resultados + `price_stats` |
 | GET | `/mercadolibre/listings/{id}?entity_type=ITEM\|PRODUCT` | Detalle + snapshot de precio |
+| GET | `/mercadolibre/demand?category_id=&fetch=false` | Productos más pedidos (búsquedas→catálogo). `fetch=false`: sólo guardado (0 llamadas); `fetch=true`: baja lo que falte (20 términos general / 5 por rubro). Devuelve `status`, `source`, `terms_ready/total`, `calls_made` |
 | GET | `/mercadolibre/overview` | Portada por rubros, armada **sólo con datos guardados** (nunca llama a ML) |
 | POST | `/mercadolibre/rubros/{id}/download` | Descarga lo que falte de un rubro (detalle, tendencias, más vendidos) |
 | GET | `/mercadolibre/snapshots?category_id=` | Capturas guardadas |
@@ -283,6 +285,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-19 | "Lo más pedido" a nivel producto: portada general (20 términos) y por rubro (5), división por público y por rango de precio (pendiente de precios). Neumorphism suavizado. |
 | 2026-12-19 | Rediseño neumórfico (Stone/Jet/Rocket). Nueva portada "Lo más vendido" por rubros (0 llamadas) y pantalla de rubro. |
 | 2026-12-18 | Caché de respuestas en BD (incluye 403), importador de muestras, pantallas Catálogo, Ficha de producto, Categorías y Datos crudos. Tendencias pasa a ser la pantalla inicial. |
 | 2026-12-18 | App aprobada y cuenta conectada. Validación real: tendencias y catálogo OK; más vendidos, precios por vendedor y búsqueda de publicaciones bloqueados (403). |

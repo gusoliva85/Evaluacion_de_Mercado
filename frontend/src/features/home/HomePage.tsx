@@ -6,6 +6,7 @@ import type { Overview, RubroSummary } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { PageHeader } from '@/components/PageHeader'
+import { DemandSection } from '@/features/demand/DemandSection'
 import { RubroCard } from '@/features/home/RubroCard'
 import { useCountUp } from '@/lib/useCountUp'
 
@@ -90,14 +91,14 @@ export function HomePage() {
     <>
       <PageHeader
         eyebrow="Foco"
-        title="Lo más vendido"
-        subtitle="Ranking de más vendidos de Mercado Libre Argentina, en general y por rubro. Esta pantalla lee sólo datos ya descargados: no consume llamadas."
+        title="Lo más pedido"
+        subtitle="Qué productos busca y compra la gente en Mercado Libre Argentina, en general y por rubro: el punto de partida para decidir qué importar. Esta pantalla lee sólo datos ya descargados; nada se pide a ML sin que lo confirmes."
       />
       <div className="stack">
         <section className="hero">
           <div className="eyebrow" style={{ color: 'var(--rocket)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600 }}>Mercado Libre Argentina</div>
           <h1 style={{ marginTop: 8 }}>Qué se <em>vende</em> y qué se <em>busca</em>, rubro por rubro</h1>
-          <p>Elegí un rubro para ver su ranking completo, lo más buscado y sus subrubros.</p>
+          <p>Arriba, los productos más pedidos del país; abajo, cada rubro con sus propios productos, búsquedas y subrubros.</p>
           <div className="hero-stats">
             <Stat label="Rubros" value={rubros.length} />
             <Stat label="Con ranking" value={counts.available} accent />
@@ -119,10 +120,12 @@ export function HomePage() {
           </div>
         )}
 
+        <DemandSection categoryId={null} title="Productos más pedidos en Argentina" />
+
         {o && o.general_trends.length > 0 && (
           <section className="card stack-sm">
             <div className="spread">
-              <div className="section-title"><h2>Lo más buscado en Argentina</h2><span className="muted">general · búsquedas, no ventas</span></div>
+              <div className="section-title"><h2>Términos más buscados</h2><span className="muted">general · búsquedas, no ventas</span></div>
               <button className="btn btn-sm" onClick={() => navigate('/tendencias')}>Ver los 50 <Icon name="arrow" size={14} /></button>
             </div>
             <ol className="kw-list">

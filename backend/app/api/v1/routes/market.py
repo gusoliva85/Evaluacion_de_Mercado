@@ -2,13 +2,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import MarketServiceDep
+from app.api.deps import DemandServiceDep, MarketServiceDep
 from app.schemas.market import (
     BestSellersOut,
     CatalogProduct,
     CatalogSearchOut,
     CategoryDetailOut,
     CategoryOut,
+    DemandOut,
     Listing,
     OverviewOut,
     RubroSummary,
@@ -30,6 +31,17 @@ def categories(svc: MarketServiceDep, refresh: bool = False) -> list[CategoryOut
 @router.get("/categories/{category_id}", response_model=CategoryDetailOut)
 def category(category_id: str, svc: MarketServiceDep, refresh: bool = False) -> CategoryDetailOut:
     return svc.category(category_id, refresh=refresh)
+
+
+@router.get("/demand", response_model=DemandOut)
+def demand(
+    svc: DemandServiceDep,
+    category_id: Annotated[str | None, Query(pattern=r"^[A-Z]{3}\d+$")] = None,
+    fetch: bool = False,
+) -> DemandOut:
+    """Productos más pedidos (por búsquedas). `fetch=false`: sólo lo guardado (0 llamadas).
+    `fetch=true`: baja lo que falte (top 20 general / top 5 por rubro, 1 llamada por término)."""
+    return svc.top_products(category_id, fetch)
 
 
 @router.get("/overview", response_model=OverviewOut)

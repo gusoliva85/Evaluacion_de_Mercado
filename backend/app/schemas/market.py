@@ -176,3 +176,26 @@ class OverviewOut(BaseModel):
     general_trends_status: str
     general_trends: list[TrendKeyword] = []
     rubros: list[RubroSummary]
+
+
+class DemandProduct(BaseModel):
+    """Producto del catálogo asociado a un término muy buscado (demanda por búsquedas)."""
+
+    product: CatalogProduct
+    term: str
+    term_position: int
+    rank_in_term: int  # orden del producto dentro de la búsqueda de ese término
+    audience: str  # Hombre | Mujer | Niños | Bebés | Unisex | General
+
+
+class DemandOut(BaseModel):
+    category_id: str | None
+    category_name: str | None
+    # available = todos los términos tienen productos · partial = faltan algunos ·
+    # pending = no hay nada descargado · blocked = ML no habilita las tendencias
+    status: str
+    source: str  # "searches" (búsquedas→catálogo) | "best_sellers" (cuando ML lo habilite)
+    terms_total: int
+    terms_ready: int
+    products: list[DemandProduct]
+    calls_made: int = 0

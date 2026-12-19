@@ -64,6 +64,10 @@ class MercadoLibreConnector:
         finally:
             self._c.cache_only = previous
 
+    @property
+    def calls_made(self) -> int:
+        return self._c.calls_made
+
     # ---------- Categorías ----------
     def categories(self) -> list[CategoryOut]:
         data = self._c.get(f"/sites/{self.site_id}/categories")

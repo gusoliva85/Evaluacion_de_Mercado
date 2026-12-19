@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.repositories.api_cache_repo import ApiCacheRepository
 from app.services.auth_service import MercadoLibreAuthService
 from app.services.data_service import DataService
+from app.services.demand_service import DemandService
 from app.services.market_service import MarketService
 
 DbDep = Annotated[Session, Depends(get_db)]
@@ -58,3 +59,12 @@ def get_data_service(db: DbDep) -> DataService:
 
 
 DataServiceDep = Annotated[DataService, Depends(get_data_service)]
+
+
+def get_demand_service(
+    db: DbDep, ml: Annotated[MercadoLibreConnector, Depends(get_ml_connector)]
+) -> DemandService:
+    return DemandService(db, ml)
+
+
+DemandServiceDep = Annotated[DemandService, Depends(get_demand_service)]

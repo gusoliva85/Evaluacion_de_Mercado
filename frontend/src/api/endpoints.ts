@@ -1,7 +1,7 @@
 import { http } from './client'
 import type {
   AuthStatus, AuthorizeResponse, BestSellers, CatalogProduct, CatalogSearch, Category,
-  CategoryDetail, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
+  CategoryDetail, Demand, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
 
 export const authApi = {
@@ -15,6 +15,9 @@ export const authApi = {
 export const mlApi = {
   /** Portada: sólo datos ya descargados (el backend no llama a ML). */
   overview: () => http.get<Overview>('/mercadolibre/overview'),
+  /** Lo más pedido a nivel producto. fetch=false: sólo lo guardado (0 llamadas). */
+  demand: (categoryId: string | null, fetch = false) =>
+    http.get<Demand>('/mercadolibre/demand', { ...(categoryId ? { category_id: categoryId } : {}), fetch }),
   /** Baja lo que falte de un rubro (~3 llamadas la primera vez; lo guardado no se repide). */
   downloadRubro: (id: string) => http.post<RubroSummary>(`/mercadolibre/rubros/${id}/download`),
   categories: (refresh = false) => http.get<Category[]>('/mercadolibre/categories', { refresh }),
@@ -41,6 +44,7 @@ export const dataApi = {
 
 export const qk = {
   overview: ['ml', 'overview'] as const,
+  demand: (categoryId: string | null) => ['ml', 'demand', categoryId ?? 'general'] as const,
   catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,
   catalogProduct: (id: string) => ['ml', 'catalog', 'product', id] as const,
   rawResponses: (path?: string) => ['data', 'responses', path ?? ''] as const,

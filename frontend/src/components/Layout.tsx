@@ -7,7 +7,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
   {
     section: 'Foco',
     items: [
-      { to: '/', label: 'Lo más vendido', icon: 'flame', end: true },
+      { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
       { to: '/tendencias', label: 'Lo más buscado', icon: 'trend' },
     ],
   },

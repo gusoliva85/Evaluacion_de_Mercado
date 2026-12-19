@@ -5,6 +5,7 @@ import { mlApi, qk } from '@/api/endpoints'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { PageHeader } from '@/components/PageHeader'
+import { DemandSection } from '@/features/demand/DemandSection'
 import { formatCompact, formatDate, formatMoney, formatNumber } from '@/lib/format'
 
 /** Detalle de un rubro: ranking de más vendidos, lo más buscado y subrubros.
@@ -86,6 +87,8 @@ export function RubroPage() {
             </ol>
           )}
         </section>
+
+        <DemandSection key={id} categoryId={id} title="Productos más pedidos del rubro" autoFetch />
 
         <section className="card stack-sm">
           <div className="section-title"><Icon name="trend" /><h2>Lo más buscado en el rubro</h2><span className="muted">búsquedas, no ventas · clic para ver en catálogo</span></div>

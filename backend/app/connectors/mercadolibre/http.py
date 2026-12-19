@@ -53,6 +53,8 @@ class MercadoLibreHttpClient:
         self.bypass_cache = False
         # True = responder SÓLO con lo guardado (aunque esté vencido); nunca llamar a ML.
         self.cache_only = False
+        # Llamadas reales hechas a ML con este cliente (para espaciar lotes).
+        self.calls_made = 0
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         params = {k: v for k, v in (params or {}).items() if v is not None}
@@ -86,6 +88,7 @@ class MercadoLibreHttpClient:
         attempt = 0
         while True:
             token = self._tokens.get_access_token()
+            self.calls_made += 1
             try:
                 resp = self._http.get(
                     url,

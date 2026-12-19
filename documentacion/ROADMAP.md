@@ -91,6 +91,12 @@ Reglas:
 - [ ] 🤖 Comisiones de venta de ML por categoría/precio (necesario para Fase 5)
 
 ### 1.3 Visualización (🤖)
+- [x] **Lo más pedido a nivel producto** (portada): top 20 términos más buscados → 3 productos de catálogo por término, sin repetidos, con el término que lo trajo. Se arma con botón (~1 llamada por término faltante); después se lee de la caché (0 llamadas) (2026-12-19)
+- [x] Lo más pedido por rubro: top 5 términos → productos, se completa solo al abrir el rubro (≤ 5 llamadas la primera vez) (2026-12-19)
+- [x] División por público (Hombre / Mujer / Niños / Bebés / Unisex / General) según atributos `GENDER`, `AGE_GROUP`, `IS_INFANT` (2026-12-19)
+- [-] División por rango de precio: estructura lista, sin datos porque ML no informa precios (catálogo sin precio, búsqueda bloqueada) (2026-12-19)
+- [ ] 🤖 Reemplazar la fuente "búsquedas" por el ranking real (`/highlights`) cuando ML lo habilite (el contrato ya trae `source`)
+- [ ] 🤖 Sección **Todos los datos**: todo lo descargado en forma legible (tendencias, productos con atributos, categorías, crudos) — 0 llamadas
 - [x] Pantalla *Conexión*
 - [x] Pantalla *Más vendidos* (Top 20, precios, imágenes, envío gratis, estadísticas)
 - [x] Pantalla *Tendencias* (chips clicables → búsqueda)
@@ -199,3 +205,4 @@ Reglas:
 | 2026-12-18 | Pantallas para ver todo lo que trae ML (Tendencias, Catálogo, Ficha, Categorías, Datos crudos), servidas desde caché local. Verificado: 6 consultas respondidas sin ninguna llamada a ML. 24 tests OK. | 👤 Recorrer la app y decidir qué datos sirven. 👤 Gestionar acceso a más vendidos y precios. |
 | 2026-12-19 | Rediseño completo neumórfico y foco en "lo más vendido" por rubro. Portada sin llamadas; rubro con ~3 llamadas la primera vez. Más vendidos sigue bloqueado por ML: se muestra lo más buscado, rotulado como búsquedas. 27 tests OK. | 👤 Gestionar habilitación de `/highlights` (permiso *Métricas del negocio* o soporte ML). |
 | 2026-12-19 | Neumorphism suavizado: relieve sólo en tarjetas principales, botones y campos; elementos secundarios planos. | Definir con el usuario el enfoque de "lo más pedido a nivel producto" y el explorador de todos los datos. |
+| 2026-12-19 | Definido con el usuario: búsquedas→productos (hasta que ML habilite el ranking), divisiones rubro/público/precio, volumen medio (20 general + 5 por rubro), AliExpress primero. Implementado "Lo más pedido": endpoint `/mercadolibre/demand`, portada y rubro. Lista general armada con 14 llamadas reales (59 productos de 20 términos). Lectura posterior: 0 llamadas. 30 tests OK. | Paso 3: sección "Todos los datos". |

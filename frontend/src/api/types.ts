@@ -180,3 +180,22 @@ export interface Overview {
   general_trends: TrendKeyword[]
   rubros: RubroSummary[]
 }
+
+export interface DemandProduct {
+  product: CatalogProduct
+  term: string
+  term_position: number
+  rank_in_term: number
+  audience: string
+}
+
+export interface Demand {
+  category_id: string | null
+  category_name: string | null
+  status: 'available' | 'partial' | 'pending' | 'blocked'
+  source: 'searches' | 'best_sellers'
+  terms_total: number
+  terms_ready: number
+  products: DemandProduct[]
+  calls_made: number
+}
