@@ -133,16 +133,26 @@ Hace ~9 llamadas (1 por segundo, sin reintentos) y guarda las respuestas crudas 
 
 **Ahorro de cuota en el uso diario:** Más vendidos reutiliza la última captura si tiene menos de 6 h y Tendencias si tiene menos de 24 h (configurable: `ML_BESTSELLERS_CACHE_HOURS`, `ML_TRENDS_CACHE_HOURS`). Sólo el botón **"Actualizar desde ML"** fuerza una consulta nueva. Las categorías se guardan 24 h.
 
-### 3.5 Riesgos conocidos a validar con la cuenta real
+### 3.5 Qué permite la API con nuestra app (validado el 18/12/2026)
 
-| Recurso | Riesgo | Qué hace la plataforma |
+Prueba única con la cuenta conectada (respuestas crudas en `backend/data/ml_samples/20261218_233341/`):
+
+| Recurso | Resultado | Qué trae |
 |---|---|---|
-| `/sites/MLA/search` (búsqueda de publicaciones) | ML viene restringiendo este endpoint para apps; puede devolver 403 aunque haya token | Fallback a `/products/search` (catálogo) con aviso |
-| `/highlights/...` (más vendidos) | Puede requerir permiso funcional adicional | Muestra el error con el código de ML para pedir el permiso |
-| `/items/bulk` | Endpoint nuevo (reemplaza `/items?ids=`) | Fallback automático al viejo |
-| `GET /sites/MLA` | Desde el 10/12/2026 deja de traer `categories` | Ya usamos `/sites/MLA/categories` |
+| `/sites/MLA/categories` | ✅ 200 | Árbol de categorías |
+| `/categories/{id}` | ✅ 200 | Nombre, ruta, subcategorías, **total de publicaciones** de la categoría |
+| `/trends/MLA` | ✅ 200 | 50 términos (keyword + url) |
+| `/trends/MLA/{cat}` | ✅ 200 | 50 términos por categoría |
+| `/products/search` | ✅ 200 | Productos de catálogo: nombre, atributos, fotos. **Sin precio** |
+| `/products/{id}` | ✅ 200 | Ficha del producto. `buy_box_winner` vino `null` → **sin precio** |
+| `/highlights/MLA/category/{cat}` (más vendidos) | ❌ 403 `PA_UNAUTHORIZED_RESULT_FROM_POLICIES` | — |
+| `/products/{id}/items` (precios por vendedor) | ❌ 403 `PA_UNAUTHORIZED_RESULT_FROM_POLICIES` | — |
+| `/sites/MLA/search` (búsqueda de publicaciones) | ❌ 403 `forbidden` | — |
+| `/items/bulk` | sin probar (dependía de highlights) | — |
 
-Si algo devuelve `upstream_forbidden`, el detalle (`upstream_code`, `upstream_message`) indica qué permiso falta: pedirlo por DevCenter, **nunca** intentar eludirlo.
+**Conclusión:** hoy hay **tendencias y catálogo**, pero **no hay ranking de más vendidos ni precios**. Los 403 vienen de la política de acceso de ML (*PolicyAgent*), no de un error nuestro. Para destrabarlos hay que pedir el acceso por el canal oficial (ver ROADMAP, Fase 1). Nunca intentar eludirlos.
+
+Nota: el token incluye `write` y permisos de administración de usuario porque el permiso *Usuarios* viene fijo en "Lectura y escritura". La plataforma no hace ninguna operación de escritura.
 
 ### 3.6 "No tenés permisos para crear una aplicación" (bloqueo encontrado el 09/12/2026)
 
@@ -256,6 +266,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-18 | App aprobada y cuenta conectada. Validación real: tendencias y catálogo OK; más vendidos, precios por vendedor y búsqueda de publicaciones bloqueados (403). |
 | 2026-12-16 | ML rechaza `localhost` como redirect: se agregó la página puente en GitHub Pages (§3.3) y la conexión automática en *Conexión*. |
 | 2026-12-16 | Caché por capturas (ranking 6 h, tendencias 24 h), botón "Actualizar desde ML", script `scripts.ml_probe` para validar con pocas llamadas. |
 | 2026-12-09 | Documentado bloqueo de alta en DevCenter y solicitud a Open Platform (§3.6). |

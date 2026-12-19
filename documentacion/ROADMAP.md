@@ -22,7 +22,7 @@ Reglas:
 | Fase | Objetivo | Estado |
 |---|---|---|
 | 0 | Fundaciones del proyecto | ✅ Completa |
-| 1 | Mercado Libre: acceso + visualización de datos | 🟡 Código listo; acceso a DevCenter habilitado, falta crear la app y validar |
+| 1 | Mercado Libre: acceso + visualización de datos | 🟡 App aprobada y conectada. Tendencias y catálogo OK; **más vendidos y precios bloqueados por ML (403)** |
 | 2 | Histórico y capturas automáticas | 🟡 Persistencia lista; falta automatizar y graficar |
 | 3 | Solicitudes de acceso a plataformas internacionales | ⚪ Sin empezar |
 | 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
@@ -58,10 +58,10 @@ Reglas:
 - [x] 👤 Revisar tipo de cuenta: es cuenta personal titular; se agregó validación biométrica (2026-12-09). Sigue bloqueado. Se decide usar sólo la cuenta propia (no la del socio)
 - [ ] 👤 Enviar solicitud de habilitación al equipo de Open Platform (texto en `DOCUMENTACION.md` §3.6) y registrar respuesta
 - [x] 👤 Formulario enviado: app "Evaluacion Mercado" en estado **En revisión** (2026-12-16)
-- [ ] 👤 Esperar aprobación de la app (ML la revisa y avisa por email)
+- [x] 👤 App aprobada por ML (2026-12-18)
 - [ ] 👤 Revisar "Configuración de seguridad" de la app en DevCenter (puntaje 70/100) y aplicar lo recomendado que corresponda
-- [ ] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
-- [ ] 👤 Conectar la cuenta desde la pantalla *Conexión*
+- [x] 👤 Completar `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI` en `backend/.env`
+- [x] 👤 Conectar la cuenta desde la pantalla *Conexión* (2026-12-18, vía página puente: funcionó)
 - [x] 🤖 DevCenter rechazó `localhost` como redirect → página puente en GitHub Pages (rama `gh-pages`) + conexión automática en *Conexión* (2026-12-16)
 - [x] GitHub Pages activo (GitHub lo habilitó solo para la rama `gh-pages`); verificado 200
 
@@ -78,10 +78,12 @@ Reglas:
 - [x] Caché por capturas para ahorrar llamadas (ranking 6 h, tendencias 24 h) + botón "Actualizar desde ML"
 - [x] Script de validación única `scripts.ml_probe` (~9 llamadas, guarda respuestas crudas)
 - [-] 👤 Formulario de DevCenter: propósito **Personal** (decisión del usuario: sólo consulta), uso previsto "Consultar métricas e informes", enlace de demo = README del repo público
-- [ ] 👤 Correr `uv run python -m scripts.ml_probe` una vez conectada la cuenta
+- [x] Prueba única contra la API real (9 llamadas en total). Resultado en `DOCUMENTACION.md` §3.5
 - [ ] 🤖 Evaluar token de aplicación (flujo *Client Credentials*, habilitado en la app) para recursos públicos sin depender de la cuenta conectada
-- [ ] 🤖 **Validar cada endpoint contra la API real** y ajustar el parseo a las respuestas reales
-- [ ] 🤖 Registrar qué endpoints quedaron habilitados/denegados para nuestra app (tabla en `DOCUMENTACION.md` §3.5)
+- [-] 🤖 **Validar cada endpoint contra la API real**: categorías, tendencias y catálogo OK y el parseo coincide; **más vendidos, `/products/{id}/items` y `/sites/MLA/search` dan 403** (PolicyAgent)
+- [ ] 👤 Pedir a ML acceso a `/highlights`, `/products/{id}/items` y `/sites/MLA/search` (probar primero *Métricas del negocio* en lectura desde "Administrar permisos"; si no alcanza, consulta a soporte de developers)
+- [ ] 🤖 Adaptar la UI a lo disponible: avisos claros donde ML bloquea, y aprovechar el total de publicaciones por categoría y los atributos del catálogo
+- [x] 🤖 Registrar qué endpoints quedaron habilitados/denegados (tabla en `DOCUMENTACION.md` §3.5)
 - [ ] 🤖 Detalle de producto en pantalla propia (atributos, marca, modelo, GTIN, vendedor)
 - [ ] 🤖 Ranking filtrado por atributo (p. ej. marca) — `?attribute=&attributeValue=`
 - [ ] 🤖 Comisiones de venta de ML por categoría/precio (necesario para Fase 5)
@@ -189,3 +191,4 @@ Reglas:
 | 2026-12-16 | Código subido a GitHub. Definida la configuración de scopes de la app (Authorization Code + Refresh Token + PKCE, sólo negocio Mercado Libre, sin permisos extra ni tópicos). | 👤 Enviar a validación y esperar el email de aprobación. |
 | 2026-12-16 | ML rechazó `localhost` como Redirect URI. Se creó la página puente en GitHub Pages y la conexión automática. | 👤 Activar GitHub Pages, cargar el nuevo Redirect URI en DevCenter y enviar a validación. |
 | 2026-12-16 | App enviada a validación; figura "En revisión" en DevCenter. Se pausa el desarrollo hasta la aprobación, para no construir sobre datos sin verificar. | 👤 Al aprobarse: cargar App ID y Secret Key en `backend/.env`, conectar la cuenta → correr `scripts.ml_probe` (única vez). |
+| 2026-12-18 | App aprobada, cuenta conectada (la página puente funcionó). Prueba real con 9 llamadas: OK categorías, tendencias (50+50) y catálogo (sin precio); 403 en más vendidos, precios por vendedor y búsqueda de publicaciones. | 👤 Probar *Métricas del negocio* (lectura) en "Administrar permisos" y/o consultar a soporte de ML. 🤖 Adaptar UI a lo disponible. |
