@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.connectors.mercadolibre import MercadoLibreConnector, MercadoLibreHttpClient
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.repositories.api_cache_repo import ApiCacheRepository
 from app.services.auth_service import MercadoLibreAuthService
+from app.services.data_service import DataService
 from app.services.market_service import MarketService
 
 DbDep = Annotated[Session, Depends(get_db)]
@@ -32,9 +34,11 @@ AuthServiceDep = Annotated[MercadoLibreAuthService, Depends(get_ml_auth_service)
 
 
 def get_ml_connector(
-    settings: SettingsDep, http: HttpDep, auth: AuthServiceDep
+    db: DbDep, settings: SettingsDep, http: HttpDep, auth: AuthServiceDep
 ) -> MercadoLibreConnector:
-    client = MercadoLibreHttpClient(settings, token_provider=auth, http=http)
+    client = MercadoLibreHttpClient(
+        settings, token_provider=auth, http=http, cache=ApiCacheRepository(db)
+    )
     return MercadoLibreConnector(client, site_id=settings.ml_site_id)
 
 
@@ -47,3 +51,10 @@ def get_market_service(
 
 
 MarketServiceDep = Annotated[MarketService, Depends(get_market_service)]
+
+
+def get_data_service(db: DbDep) -> DataService:
+    return DataService(db)
+
+
+DataServiceDep = Annotated[DataService, Depends(get_data_service)]

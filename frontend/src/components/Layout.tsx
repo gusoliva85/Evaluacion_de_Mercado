@@ -3,10 +3,13 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { authApi, qk } from '@/api/endpoints'
 
 const NAV = [
-  { to: '/mas-vendidos', label: 'Más vendidos' },
   { to: '/tendencias', label: 'Tendencias' },
+  { to: '/catalogo', label: 'Catálogo' },
+  { to: '/categorias', label: 'Categorías' },
+  { to: '/mas-vendidos', label: 'Más vendidos' },
   { to: '/busqueda', label: 'Búsqueda y precios' },
   { to: '/historico', label: 'Histórico' },
+  { to: '/datos', label: 'Datos crudos' },
   { to: '/conexion', label: 'Conexión' },
 ]
 

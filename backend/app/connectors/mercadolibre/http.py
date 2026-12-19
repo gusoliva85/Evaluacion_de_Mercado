@@ -1,13 +1,18 @@
-"""Cliente HTTP de bajo nivel: autenticación, reintentos, renovación ante 401 y traducción de
-errores HTTP a errores de dominio. No conoce endpoints concretos."""
+"""Cliente HTTP de bajo nivel: caché local, autenticación, reintentos, renovación ante 401 y
+traducción de errores HTTP a errores de dominio. No conoce endpoints concretos."""
 
 import logging
 import time
+from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 
-from app.connectors.base import TokenProvider
+from app.connectors.base import ResponseCache, TokenProvider
+from app.connectors.mercadolibre.cache_policy import ttl_for
+from app.connectors.mercadolibre.constants import SOURCE
 from app.core.config import Settings
 from app.core.errors import (
     UpstreamError,
@@ -15,10 +20,16 @@ from app.core.errors import (
     UpstreamPermissionError,
     UpstreamRateLimitError,
 )
+from app.db.base import utcnow
 
 log = logging.getLogger(__name__)
 
 RETRYABLE = {429, 500, 502, 503, 504}
+NEGATIVE_CACHEABLE = {403, 404}
+
+
+def cache_key(path: str, params: dict[str, Any]) -> str:
+    return f"{path}?{urlencode(sorted(params.items()))}" if params else path
 
 
 class MercadoLibreHttpClient:
@@ -28,18 +39,45 @@ class MercadoLibreHttpClient:
         token_provider: TokenProvider,
         http: httpx.Client,
         sleep=time.sleep,
+        cache: ResponseCache | None = None,
+        ttl: Callable[[str, int], timedelta] = ttl_for,
     ) -> None:
         self._settings = settings
         self._tokens = token_provider
         self._http = http
         self._sleep = sleep
+        self._cache = cache
+        self._ttl = ttl
+        # True = ignorar la caché y pedir a ML (botón "Actualizar").
+        self.bypass_cache = False
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        url = f"{self._settings.ml_api_base_url}{path}"
         params = {k: v for k, v in (params or {}).items() if v is not None}
+        key = cache_key(path, params)
+
+        if self._cache is not None and not self.bypass_cache:
+            hit = self._cache.get(SOURCE, key)
+            if hit and utcnow() - hit.fetched_at < self._ttl(path, hit.status_code):
+                if hit.status_code < 400:
+                    return hit.body
+                raise self._to_domain_error(
+                    path,
+                    hit.status_code,
+                    hit.body,
+                    {"cached": True, "fetched_at": hit.fetched_at.isoformat()},
+                )
+
+        status, body = self._fetch(path, params)
+        if self._cache is not None and (status < 400 or status in NEGATIVE_CACHEABLE):
+            self._cache.put(SOURCE, key, path, params, status, body)
+        if status < 400:
+            return body
+        raise self._to_domain_error(path, status, body)
+
+    def _fetch(self, path: str, params: dict[str, Any]) -> tuple[int, Any]:
+        url = f"{self._settings.ml_api_base_url}{path}"
         refreshed = False
         attempt = 0
-
         while True:
             token = self._tokens.get_access_token()
             try:
@@ -57,21 +95,20 @@ class MercadoLibreHttpClient:
                 raise UpstreamError(f"Error de red con Mercado Libre ({path}).") from exc
 
             status = resp.status_code
-            if status < 400:
-                return resp.json()
-
             if status == 401 and not refreshed:
                 log.info("401 en %s: renovando token y reintentando una vez", path)
                 self._tokens.force_refresh()
                 refreshed = True
                 continue
-
             if status in RETRYABLE and attempt < self._settings.ml_max_retries:
                 attempt += 1
                 self._backoff(attempt, resp.headers.get("retry-after"))
                 continue
-
-            raise self._to_domain_error(path, resp)
+            try:
+                body = resp.json()
+            except ValueError:
+                body = {"raw": resp.text[:300]}
+            return status, body
 
     def _backoff(self, attempt: int, retry_after: str | None) -> None:
         delay = 0.5 * (2 ** (attempt - 1))
@@ -80,22 +117,21 @@ class MercadoLibreHttpClient:
         self._sleep(min(delay, 10.0))
 
     @staticmethod
-    def _to_domain_error(path: str, resp: httpx.Response) -> Exception:
-        try:
-            body = resp.json()
-        except ValueError:
-            body = {"raw": resp.text[:300]}
+    def _to_domain_error(
+        path: str, status: int, body: Any, extra: dict[str, Any] | None = None
+    ) -> Exception:
+        body = body if isinstance(body, dict) else {}
         details = {
             "path": path,
-            "status": resp.status_code,
+            "status": status,
             "upstream_code": body.get("code") or body.get("error"),
             "upstream_message": body.get("message"),
+            **(extra or {}),
         }
-        status = resp.status_code
         if status in (401, 403):
             return UpstreamPermissionError(
-                "Mercado Libre no permite esta consulta con los permisos actuales de la "
-                "aplicación. Revisar scopes/permisos funcionales en DevCenter.",
+                "Mercado Libre no habilita este recurso para nuestra aplicación (permiso o "
+                "política de acceso). Ver DOCUMENTACION.md §3.5.",
                 details,
             )
         if status == 404:

@@ -5,6 +5,8 @@ from fastapi import APIRouter, Query
 from app.api.deps import MarketServiceDep
 from app.schemas.market import (
     BestSellersOut,
+    CatalogProduct,
+    CatalogSearchOut,
     CategoryDetailOut,
     CategoryOut,
     Listing,
@@ -24,8 +26,8 @@ def categories(svc: MarketServiceDep, refresh: bool = False) -> list[CategoryOut
 
 
 @router.get("/categories/{category_id}", response_model=CategoryDetailOut)
-def category(category_id: str, svc: MarketServiceDep) -> CategoryDetailOut:
-    return svc.category(category_id)
+def category(category_id: str, svc: MarketServiceDep, refresh: bool = False) -> CategoryDetailOut:
+    return svc.category(category_id, refresh=refresh)
 
 
 @router.get("/best-sellers", response_model=BestSellersOut)
@@ -55,8 +57,29 @@ def search(
     sort: str | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 50,
     offset: Annotated[int, Query(ge=0, le=950)] = 0,
+    refresh: bool = False,
 ) -> SearchOut:
-    return svc.search(q, category_id, sort, limit, offset)
+    return svc.search(q, category_id, sort, limit, offset, refresh=refresh)
+
+
+@router.get("/catalog/search", response_model=CatalogSearchOut)
+def catalog_search(
+    svc: MarketServiceDep,
+    q: Annotated[str | None, Query(min_length=2, max_length=120)] = None,
+    category_id: Annotated[str | None, Query(pattern=r"^[A-Z]{3}\d+$")] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    offset: Annotated[int, Query(ge=0, le=950)] = 0,
+    refresh: bool = False,
+) -> CatalogSearchOut:
+    """Productos del catálogo de ML (fichas de modelo con atributos y fotos)."""
+    return svc.catalog_search(q, category_id, limit, offset, refresh=refresh)
+
+
+@router.get("/catalog/products/{product_id}", response_model=CatalogProduct)
+def catalog_product(
+    product_id: str, svc: MarketServiceDep, refresh: bool = False
+) -> CatalogProduct:
+    return svc.catalog_product(product_id, refresh=refresh)
 
 
 @router.get("/listings/{entity_id}", response_model=Listing)

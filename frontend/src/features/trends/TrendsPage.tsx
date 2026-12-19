@@ -32,13 +32,13 @@ export function TrendsPage() {
         <ErrorBox error={q.error ?? refresh.error} />
         {q.data && (
           <div className="card stack">
-            <div className="muted small">Capturado {formatDate(q.data.captured_at)}{q.data.from_cache ? ' (captura guardada)' : ''} · {q.data.keywords.length} términos · clic en un término para buscar precios</div>
+            <div className="muted small">Capturado {formatDate(q.data.captured_at)}{q.data.from_cache ? ' (captura guardada)' : ''} · {q.data.keywords.length} términos · clic en un término para verlo en el catálogo</div>
             {q.data.keywords.length === 0 ? (
               <Notice>Mercado Libre no devolvió tendencias para esta categoría.</Notice>
             ) : (
               <div className="chips">
                 {q.data.keywords.map((k) => (
-                  <button key={k.position} className="chip" onClick={() => navigate(`/busqueda?q=${encodeURIComponent(k.keyword)}${categoryId ? `&cat=${categoryId}` : ''}`)}>
+                  <button key={k.position} className="chip" onClick={() => navigate(`/catalogo?q=${encodeURIComponent(k.keyword)}${categoryId ? `&cat=${categoryId}` : ''}`)}>
                     <span className="n">#{k.position}</span>{k.keyword}
                   </button>
                 ))}

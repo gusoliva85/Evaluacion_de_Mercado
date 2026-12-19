@@ -1,7 +1,7 @@
 import { http } from './client'
 import type {
-  AuthStatus, AuthorizeResponse, BestSellers, Category, CategoryDetail, SearchResult,
-  SnapshotSummary, Trends,
+  AuthStatus, AuthorizeResponse, BestSellers, CatalogProduct, CatalogSearch, Category,
+  CategoryDetail, RawResponse, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
 
 export const authApi = {
@@ -14,7 +14,11 @@ export const authApi = {
 
 export const mlApi = {
   categories: (refresh = false) => http.get<Category[]>('/mercadolibre/categories', { refresh }),
-  category: (id: string) => http.get<CategoryDetail>(`/mercadolibre/categories/${id}`),
+  category: (id: string, refresh = false) => http.get<CategoryDetail>(`/mercadolibre/categories/${id}`, { refresh }),
+  catalogSearch: (p: { q?: string; category_id?: string; offset?: number; refresh?: boolean }) =>
+    http.get<CatalogSearch>('/mercadolibre/catalog/search', { limit: 20, ...p }),
+  catalogProduct: (id: string, refresh = false) =>
+    http.get<CatalogProduct>(`/mercadolibre/catalog/products/${id}`, { refresh }),
   /** refresh=false reutiliza la última captura reciente del backend (no gasta llamadas a ML). */
   bestSellers: (categoryId: string, refresh = false) =>
     http.get<BestSellers>('/mercadolibre/best-sellers', { category_id: categoryId, refresh }),
@@ -26,7 +30,16 @@ export const mlApi = {
 }
 
 /** Claves de cache de React Query centralizadas (evita strings sueltos). */
+export const dataApi = {
+  responses: (path?: string) => http.get<RawResponseSummary[]>('/data/responses', { path }),
+  response: (id: number) => http.get<RawResponse>(`/data/responses/${id}`),
+}
+
 export const qk = {
+  catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,
+  catalogProduct: (id: string) => ['ml', 'catalog', 'product', id] as const,
+  rawResponses: (path?: string) => ['data', 'responses', path ?? ''] as const,
+  rawResponse: (id: number) => ['data', 'response', id] as const,
   authStatus: ['auth', 'ml', 'status'] as const,
   categories: ['ml', 'categories'] as const,
   category: (id: string) => ['ml', 'category', id] as const,

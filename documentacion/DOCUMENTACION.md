@@ -131,6 +131,10 @@ uv run python -m scripts.ml_probe            # opcional: --category MLA1051 --q 
 
 Hace ~9 llamadas (1 por segundo, sin reintentos) y guarda las respuestas crudas en `backend/data/ml_samples/<fecha>/`. Con esos archivos se ajusta el código y se arman tests **sin volver a consultar ML**.
 
+**Cargar muestras en la aplicación sin llamar a ML:** `uv run python -m scripts.import_samples` importa la carpeta de muestras más reciente a la caché local.
+
+**Caché de respuestas (todas las consultas):** cada respuesta de ML se guarda en la tabla `api_responses` y se reutiliza mientras esté vigente: categorías 7 días, tendencias y productos 24 h, rankings y publicaciones 6 h. Los rechazos (403/404) también se guardan 24 h, para no insistir con lo bloqueado. El botón **"Actualizar desde ML"** de cada pantalla es lo único que fuerza una consulta nueva. Reglas en `backend/app/connectors/mercadolibre/cache_policy.py`.
+
 **Ahorro de cuota en el uso diario:** Más vendidos reutiliza la última captura si tiene menos de 6 h y Tendencias si tiene menos de 24 h (configurable: `ML_BESTSELLERS_CACHE_HOURS`, `ML_TRENDS_CACHE_HOURS`). Sólo el botón **"Actualizar desde ML"** fuerza una consulta nueva. Las categorías se guardan 24 h.
 
 ### 3.5 Qué permite la API con nuestra app (validado el 18/12/2026)
@@ -199,8 +203,11 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 
 | Pantalla | Qué muestra | Fuente ML |
 |---|---|---|
+| **Tendencias** (pantalla inicial) | 50 términos más buscados, generales o por categoría. Clic → catálogo | `/trends` ✅ |
+| **Catálogo** | Fichas de producto: fotos, marca, modelo, atributos, características. Ficha completa al hacer clic | `/products/search`, `/products/{id}` ✅ |
+| **Categorías** | Árbol navegable con cantidad de publicaciones por categoría y subcategoría (barras) | `/sites/MLA/categories`, `/categories/{id}` ✅ |
+| **Datos crudos** | Toda respuesta guardada de ML, tal cual (JSON), con estado y fecha. No llama a ML | base local |
 | **Más vendidos** | Top 20 de una categoría/subcategoría con título, precio, imagen, envío gratis y estadísticas de precio del top | `/highlights` + `/items/bulk` + `/products/{id}` |
-| **Tendencias** | Hasta 50 términos más buscados/en crecimiento (general o por categoría). Clic → busca precios de ese término | `/trends` |
 | **Búsqueda y precios** | Publicaciones de un término/categoría + mínimo, percentiles, mediana, promedio, máximo | `/sites/MLA/search` (o catálogo) |
 | **Histórico** | Lista de capturas guardadas (ranking y tendencias) | base local |
 | **Conexión** | Estado de la cuenta ML, conectar/desconectar | OAuth |
@@ -230,6 +237,12 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/search?q=&category_id=&sort=&limit=&offset=` | Resultados + `price_stats` |
 | GET | `/mercadolibre/listings/{id}?entity_type=ITEM\|PRODUCT` | Detalle + snapshot de precio |
 | GET | `/mercadolibre/snapshots?category_id=` | Capturas guardadas |
+| GET | `/mercadolibre/catalog/search?q=&category_id=&limit=20&offset=&refresh=` | Productos de catálogo |
+| GET | `/mercadolibre/catalog/products/{id}?refresh=` | Ficha completa de producto |
+| GET | `/data/responses?path=&limit=` | Respuestas crudas guardadas (sin cuerpo). No llama a ML |
+| GET | `/data/responses/{id}` | Respuesta cruda completa |
+
+Todas las rutas `/mercadolibre/*` aceptan `refresh=true` para ignorar la caché local.
 
 Errores: `{"error": {"code": "...", "message": "...", "details": {...}}}`. Códigos: `not_authenticated` (401), `oauth_error` (400), `upstream_forbidden` (403), `upstream_not_found` (404), `upstream_rate_limited` (429), `upstream_error` (502), `configuration_error` (500).
 
@@ -266,6 +279,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-18 | Caché de respuestas en BD (incluye 403), importador de muestras, pantallas Catálogo, Ficha de producto, Categorías y Datos crudos. Tendencias pasa a ser la pantalla inicial. |
 | 2026-12-18 | App aprobada y cuenta conectada. Validación real: tendencias y catálogo OK; más vendidos, precios por vendedor y búsqueda de publicaciones bloqueados (403). |
 | 2026-12-16 | ML rechaza `localhost` como redirect: se agregó la página puente en GitHub Pages (§3.3) y la conexión automática en *Conexión*. |
 | 2026-12-16 | Caché por capturas (ranking 6 h, tendencias 24 h), botón "Actualizar desde ML", script `scripts.ml_probe` para validar con pocas llamadas. |

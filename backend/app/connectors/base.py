@@ -1,6 +1,25 @@
 """Contratos comunes a todos los conectores de marketplaces."""
 
-from typing import Protocol
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Protocol
+
+
+@dataclass(frozen=True)
+class CachedResponse:
+    status_code: int
+    body: Any
+    fetched_at: datetime
+
+
+class ResponseCache(Protocol):
+    """Almacén de respuestas crudas. Lo implementa un repositorio; el conector no conoce la BD."""
+
+    def get(self, source: str, key: str) -> CachedResponse | None: ...
+
+    def put(
+        self, source: str, key: str, path: str, params: dict, status_code: int, body: Any
+    ) -> None: ...
 
 
 class TokenProvider(Protocol):

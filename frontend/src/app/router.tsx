@@ -1,5 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
+import { CatalogPage } from '@/features/catalog/CatalogPage'
+import { ProductPage } from '@/features/catalog/ProductPage'
+import { CategoriesPage } from '@/features/categories/CategoriesPage'
+import { RawDataPage } from '@/features/rawdata/RawDataPage'
 import { BestSellersPage } from '@/features/bestsellers/BestSellersPage'
 import { ConnectionPage } from '@/features/connection/ConnectionPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
@@ -10,7 +14,11 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, element: <Navigate to="/mas-vendidos" replace /> },
+      { index: true, element: <Navigate to="/tendencias" replace /> },
+      { path: 'catalogo', element: <CatalogPage /> },
+      { path: 'catalogo/:id', element: <ProductPage /> },
+      { path: 'categorias', element: <CategoriesPage /> },
+      { path: 'datos', element: <RawDataPage /> },
       { path: 'mas-vendidos', element: <BestSellersPage /> },
       { path: 'tendencias', element: <TrendsPage /> },
       { path: 'busqueda', element: <SearchPage /> },

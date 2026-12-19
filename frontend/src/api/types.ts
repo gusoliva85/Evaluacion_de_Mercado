@@ -21,12 +21,63 @@ export interface Category {
   id: string
   name: string
   parent_id: string | null
+  total_items: number | null
 }
 
 export interface CategoryDetail extends Category {
   path: Category[]
   children: Category[]
-  total_items: number | null
+  picture: string | null
+  permalink: string | null
+}
+
+export interface CatalogAttribute {
+  id: string
+  name: string
+  value: string | null
+}
+
+export interface CatalogProduct {
+  source: string
+  id: string
+  name: string
+  family_name: string | null
+  domain_id: string | null
+  status: string | null
+  brand: string | null
+  model: string | null
+  permalink: string | null
+  pictures: string[]
+  attributes: CatalogAttribute[]
+  main_features: string[]
+  short_description: string | null
+  parent_id: string | null
+  date_created: string | null
+  price: Money | null
+  currency: string | null
+}
+
+export interface CatalogSearch {
+  query: string | null
+  category_id: string | null
+  total: number | null
+  offset: number
+  limit: number
+  results: CatalogProduct[]
+}
+
+export interface RawResponseSummary {
+  id: number
+  source: string
+  path: string
+  params: Record<string, unknown>
+  status_code: number
+  fetched_at: string
+  size_bytes: number
+}
+
+export interface RawResponse extends RawResponseSummary {
+  body: unknown
 }
 
 export interface Listing {

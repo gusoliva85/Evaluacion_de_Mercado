@@ -2,6 +2,7 @@
 
 Hace como máximo ~9 llamadas (1 por segundo, SIN reintentos) y guarda cada respuesta cruda en
 backend/data/ml_samples/<fecha>/ para ajustar el código offline, sin volver a consultar ML.
+Para cargarlas en la caché de la aplicación: `uv run python -m scripts.import_samples`.
 
 Uso (desde backend/, con la cuenta ya conectada en la pantalla Conexión):
     uv run python -m scripts.ml_probe [--category MLA1051] [--q "auriculares bluetooth"]

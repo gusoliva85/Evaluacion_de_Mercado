@@ -13,6 +13,8 @@ from app.repositories.catalog_repo import CategoryRepository
 from app.repositories.snapshot_repo import SnapshotRepository
 from app.schemas.market import (
     BestSellersOut,
+    CatalogProduct,
+    CatalogSearchOut,
     CategoryDetailOut,
     CategoryOut,
     HighlightEntry,
@@ -41,14 +43,16 @@ class MarketService:
         oldest = self.categories_repo.oldest_root_update(SOURCE, site)
         ttl = timedelta(hours=self.settings.ml_categories_ttl_hours)
         if refresh or oldest is None or as_utc(oldest) < utcnow() - ttl:
-            self.categories_repo.upsert_many(SOURCE, site, self.ml.categories())
+            with self.ml.fresh(refresh):
+                self.categories_repo.upsert_many(SOURCE, site, self.ml.categories())
         return [
             CategoryOut(id=c.id, name=c.name, parent_id=c.parent_id)
             for c in self.categories_repo.list_roots(SOURCE, site)
         ]
 
-    def category(self, category_id: str) -> CategoryDetailOut:
-        detail = self.ml.category(category_id)
+    def category(self, category_id: str, refresh: bool = False) -> CategoryDetailOut:
+        with self.ml.fresh(refresh):
+            detail = self.ml.category(category_id)
         self.categories_repo.upsert_many(SOURCE, self.ml.site_id, detail.children)
         return detail
 
@@ -59,6 +63,10 @@ class MarketService:
             snap = self.snapshots.latest_ranking(category_id, utcnow() - ttl)
             if snap:
                 return self._best_sellers_from_snapshot(snap)
+        with self.ml.fresh(refresh):
+            return self._fetch_best_sellers(category_id)
+
+    def _fetch_best_sellers(self, category_id: str) -> BestSellersOut:
         ranking = self.ml.highlights(category_id)
         item_ids = [eid for _, t, eid in ranking if t.upper() == "ITEM"]
         details: dict[str, Listing] = self.ml.items(item_ids) if item_ids else {}
@@ -137,7 +145,8 @@ class MarketService:
                         for e in snap.entries
                     ],
                 )
-        keywords = self.ml.trends(category_id)
+        with self.ml.fresh(refresh):
+            keywords = self.ml.trends(category_id)
         out = TrendsOut(
             source=SOURCE,
             site_id=self.ml.site_id,
@@ -151,6 +160,18 @@ class MarketService:
 
     # ---------- Búsqueda ----------
     def search(
+        self,
+        q: str | None,
+        category_id: str | None,
+        sort: str | None,
+        limit: int,
+        offset: int,
+        refresh: bool = False,
+    ) -> SearchOut:
+        with self.ml.fresh(refresh):
+            return self._search(q, category_id, sort, limit, offset)
+
+    def _search(
         self, q: str | None, category_id: str | None, sort: str | None, limit: int, offset: int
     ) -> SearchOut:
         notice = None
@@ -181,6 +202,30 @@ class MarketService:
             available_sorts=sorts,
             notice=notice,
         )
+
+    # ---------- Catálogo ----------
+    def catalog_search(
+        self,
+        q: str | None,
+        category_id: str | None,
+        limit: int,
+        offset: int,
+        refresh: bool = False,
+    ) -> CatalogSearchOut:
+        with self.ml.fresh(refresh):
+            results, total = self.ml.catalog_products(q, category_id, limit, offset)
+        return CatalogSearchOut(
+            query=q,
+            category_id=category_id,
+            total=total,
+            offset=offset,
+            limit=limit,
+            results=results,
+        )
+
+    def catalog_product(self, product_id: str, refresh: bool = False) -> CatalogProduct:
+        with self.ml.fresh(refresh):
+            return self.ml.catalog_product(product_id)
 
     # ---------- Detalle ----------
     def listing(self, entity_id: str, entity_type: str) -> Listing:

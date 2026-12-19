@@ -113,6 +113,7 @@ Las APIs dan "la foto de hoy"; **el histórico lo construimos nosotros** guardan
 | `ranking_snapshots` / `ranking_entries` | cada consulta de Más vendidos: posición, tipo, id, título, precio |
 | `trend_snapshots` / `trend_entries` | cada consulta de Tendencias |
 | `price_snapshots` | precio observado de cada publicación/producto en el tiempo |
+| `api_responses` | respuesta cruda de cada llamada externa (caché + registro), con estado y fecha |
 
 Fechas siempre en **UTC**. Precios como `Numeric(14,2)` (nunca float). Esquema versionado con **Alembic** (`backend/alembic/versions/`).
 
@@ -174,6 +175,7 @@ Principios:
 | 004 | 2026-12-05 | SQLite en desarrollo, PostgreSQL al desplegar | Cero instalación hoy; misma ORM/migraciones |
 | 005 | 2026-12-05 | Patrón conector (adaptador) por marketplace con DTOs de dominio comunes | Agregar plataformas sin tocar servicios/UI |
 | 006 | 2026-12-05 | OAuth con PKCE + pegado manual de URL de retorno | ML exige redirect HTTPS; en local no hay HTTPS |
+| 010 | 2026-12-18 | Caché de respuestas crudas en BD (`api_responses`) dentro del cliente HTTP del conector, con vencimiento por tipo de recurso y caché negativa de 403/404. El conector la usa vía el protocolo `ResponseCache` (sin depender de la BD) | Las llamadas a ML son limitadas: cada dato se pide con la frecuencia con la que cambia. Además deja un registro consultable de todo lo que devuelve la API |
 | 009 | 2026-12-16 | Redirect URI = página puente estática en GitHub Pages (rama `gh-pages`) que reenvía `code`/`state` al frontend local | ML rechaza `localhost`; sin costo ni servidor propio. Reemplazable por el callback del backend al desplegar con HTTPS |
 | 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |
 | 008 | 2026-12-05 | Frontend React + TS + React Query + CSS tokens | Estándar, tipado, cache de servidor resuelto; diseño reemplazable |

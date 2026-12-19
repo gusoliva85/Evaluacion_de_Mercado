@@ -81,3 +81,26 @@ label.field { display: flex; flex-direction: column; gap: var(--space-1); font-s
   .sidebar-footer { margin: 0; }
   .main { padding: var(--space-4); }
 }
+
+/* ---------- Catálogo / categorías / datos ---------- */
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-4); }
+.product-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); color: var(--c-text); }
+.product-card:hover { border-color: var(--c-primary); text-decoration: none; }
+.product-card img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: var(--radius-sm); }
+.product-card .name { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.detail-layout { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: var(--space-5); align-items: start; }
+.gallery-main { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: var(--radius-md); border: 1px solid var(--c-border); }
+.gallery-thumbs { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
+.gallery-thumbs img { width: 56px; height: 56px; object-fit: contain; background: #fff; border: 2px solid var(--c-border); border-radius: var(--radius-sm); cursor: pointer; }
+.gallery-thumbs img.sel { border-color: var(--c-primary); }
+.bar-row { display: grid; grid-template-columns: minmax(160px, 1.2fr) 2fr 110px; gap: var(--space-3); align-items: center; padding: var(--space-1) 0; }
+.bar-row button { all: unset; cursor: pointer; color: var(--c-primary); }
+.bar-row button:hover { text-decoration: underline; }
+.bar { height: 10px; background: var(--c-primary); border-radius: var(--radius-pill); min-width: 2px; }
+.json { background: var(--c-surface-2); border-radius: var(--radius-sm); padding: var(--space-3); font-family: var(--font-mono); font-size: 12px; max-height: 70vh; overflow: auto; white-space: pre; }
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--c-surface-2); }
+.table tr.sel td { background: color-mix(in srgb, var(--c-primary) 10%, transparent); }
+.status-ok { color: var(--c-success); font-weight: 600; }
+.status-err { color: var(--c-danger); font-weight: 600; }
+@media (max-width: 760px) { .detail-layout { grid-template-columns: 1fr; } .bar-row { grid-template-columns: 1fr 1fr; } .bar-row .bar-wrap { display: none; } }

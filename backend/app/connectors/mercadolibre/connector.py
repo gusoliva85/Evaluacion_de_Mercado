@@ -2,16 +2,25 @@
 (app/schemas/market.py). Referencia de endpoints: documentacion/guia_apis_marketplaces.md §3."""
 
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.connectors.mercadolibre.constants import SOURCE
 from app.connectors.mercadolibre.http import MercadoLibreHttpClient
 from app.core.errors import UpstreamNotFoundError
-from app.schemas.market import CategoryDetailOut, CategoryOut, Listing, TrendKeyword
+from app.schemas.market import (
+    CatalogAttribute,
+    CatalogProduct,
+    CategoryDetailOut,
+    CategoryOut,
+    Listing,
+    TrendKeyword,
+)
 
 log = logging.getLogger(__name__)
 
-SOURCE = "mercadolibre"
 BULK_CHUNK = 20
 
 
@@ -35,6 +44,16 @@ class MercadoLibreConnector:
         self._c = client
         self.site_id = site_id
 
+    @contextmanager
+    def fresh(self, enabled: bool = True) -> Iterator[None]:
+        """Dentro del bloque, ignora la caché local y consulta a ML (botón "Actualizar")."""
+        previous = self._c.bypass_cache
+        self._c.bypass_cache = enabled or previous
+        try:
+            yield
+        finally:
+            self._c.bypass_cache = previous
+
     # ---------- Categorías ----------
     def categories(self) -> list[CategoryOut]:
         data = self._c.get(f"/sites/{self.site_id}/categories")
@@ -50,10 +69,17 @@ class MercadoLibreConnector:
             parent_id=parent,
             path=path,
             children=[
-                CategoryOut(id=c["id"], name=c["name"], parent_id=data["id"])
+                CategoryOut(
+                    id=c["id"],
+                    name=c["name"],
+                    parent_id=data["id"],
+                    total_items=c.get("total_items_in_this_category"),
+                )
                 for c in data.get("children_categories", [])
             ],
             total_items=data.get("total_items_in_this_category"),
+            picture=data.get("picture"),
+            permalink=data.get("permalink"),
         )
 
     # ---------- Más vendidos ----------
@@ -108,6 +134,26 @@ class MercadoLibreConnector:
         results = [self._listing_from_product(r) for r in data.get("results", [])]
         return results, (data.get("paging") or {}).get("total")
 
+    def catalog_products(
+        self, q: str | None, category_id: str | None, limit: int, offset: int
+    ) -> tuple[list[CatalogProduct], int | None]:
+        data = self._c.get(
+            "/products/search",
+            {
+                "status": "active",
+                "site_id": self.site_id,
+                "q": q,
+                "category": category_id,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+        products = [self._catalog_product(r) for r in data.get("results", [])]
+        return products, (data.get("paging") or {}).get("total")
+
+    def catalog_product(self, product_id: str) -> CatalogProduct:
+        return self._catalog_product(self._c.get(f"/products/{product_id}"))
+
     # ---------- Detalle ----------
     def items(self, ids: list[str]) -> dict[str, Listing]:
         """Detalle de varias publicaciones con /items/bulk (fallback: /items?ids=)."""
@@ -150,6 +196,37 @@ class MercadoLibreConnector:
             seller_id=str(seller.get("id") or d.get("seller_id") or "") or None,
             free_shipping=(d.get("shipping") or {}).get("free_shipping"),
             sold_quantity=d.get("sold_quantity"),
+        )
+
+    @staticmethod
+    def _catalog_product(d: dict[str, Any]) -> CatalogProduct:
+        bbw = d.get("buy_box_winner") or {}
+        attrs = [
+            CatalogAttribute(
+                id=a.get("id", ""), name=a.get("name") or a.get("id", ""), value=a.get("value_name")
+            )
+            for a in d.get("attributes", [])
+            if a.get("value_name")
+        ]
+        by_id = {a.id: a.value for a in attrs}
+        return CatalogProduct(
+            source=SOURCE,
+            id=d["id"],
+            name=d.get("name") or "",
+            family_name=d.get("family_name"),
+            domain_id=d.get("domain_id"),
+            status=d.get("status"),
+            brand=by_id.get("BRAND"),
+            model=by_id.get("MODEL"),
+            permalink=d.get("permalink") or f"https://www.mercadolibre.com.ar/p/{d['id']}",
+            pictures=[_https(p["url"]) for p in d.get("pictures", []) if p.get("url")],
+            attributes=attrs,
+            main_features=[f["text"] for f in d.get("main_features") or [] if f.get("text")],
+            short_description=((d.get("short_description") or {}).get("content") or None),
+            parent_id=d.get("parent_id"),
+            date_created=d.get("date_created"),
+            price=_decimal(bbw.get("price")),
+            currency=bbw.get("currency_id"),
         )
 
     @staticmethod

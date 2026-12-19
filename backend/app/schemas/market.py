@@ -11,12 +11,65 @@ class CategoryOut(BaseModel):
     id: str
     name: str
     parent_id: str | None = None
+    total_items: int | None = None  # publicaciones activas en la categoría
 
 
 class CategoryDetailOut(CategoryOut):
     path: list[CategoryOut] = []
     children: list[CategoryOut] = []
-    total_items: int | None = None
+    picture: str | None = None
+    permalink: str | None = None
+
+
+class CatalogAttribute(BaseModel):
+    id: str
+    name: str
+    value: str | None = None
+
+
+class CatalogProduct(BaseModel):
+    """Producto del catálogo de ML (ficha unificada de un modelo, no una publicación)."""
+
+    source: str
+    id: str
+    name: str
+    family_name: str | None = None
+    domain_id: str | None = None
+    status: str | None = None
+    brand: str | None = None
+    model: str | None = None
+    permalink: str | None = None
+    pictures: list[str] = []
+    attributes: list[CatalogAttribute] = []
+    main_features: list[str] = []
+    short_description: str | None = None
+    parent_id: str | None = None
+    date_created: str | None = None
+    price: Decimal | None = None  # ganador de la compra, si ML lo informa
+    currency: str | None = None
+
+
+class CatalogSearchOut(BaseModel):
+    query: str | None
+    category_id: str | None
+    total: int | None
+    offset: int
+    limit: int
+    results: list[CatalogProduct]
+
+
+class RawResponseSummary(BaseModel):
+    id: int
+    source: str
+    path: str
+    params: dict
+    status_code: int
+    fetched_at: datetime
+    size_bytes: int
+
+
+class RawResponseOut(RawResponseSummary):
+    body: object
 
 
 class Listing(BaseModel):

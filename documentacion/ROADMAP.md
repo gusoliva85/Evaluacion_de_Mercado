@@ -82,7 +82,9 @@ Reglas:
 - [ ] 🤖 Evaluar token de aplicación (flujo *Client Credentials*, habilitado en la app) para recursos públicos sin depender de la cuenta conectada
 - [-] 🤖 **Validar cada endpoint contra la API real**: categorías, tendencias y catálogo OK y el parseo coincide; **más vendidos, `/products/{id}/items` y `/sites/MLA/search` dan 403** (PolicyAgent)
 - [ ] 👤 Pedir a ML acceso a `/highlights`, `/products/{id}/items` y `/sites/MLA/search` (probar primero *Métricas del negocio* en lectura desde "Administrar permisos"; si no alcanza, consulta a soporte de developers)
-- [ ] 🤖 Adaptar la UI a lo disponible: avisos claros donde ML bloquea, y aprovechar el total de publicaciones por categoría y los atributos del catálogo
+- [x] 🤖 Caché de respuestas en BD con vencimiento por recurso y caché negativa de 403 (ADR 010); importador de muestras (0 llamadas)
+- [x] 🤖 Pantallas nuevas con lo disponible: **Catálogo** + ficha de producto, **Categorías** (publicaciones por subcategoría), **Datos crudos** (todo lo que trae ML, en JSON)
+- [ ] 👤🤖 Revisar juntos qué datos sirven y cuáles no (a partir de *Datos crudos*)
 - [x] 🤖 Registrar qué endpoints quedaron habilitados/denegados (tabla en `DOCUMENTACION.md` §3.5)
 - [ ] 🤖 Detalle de producto en pantalla propia (atributos, marca, modelo, GTIN, vendedor)
 - [ ] 🤖 Ranking filtrado por atributo (p. ej. marca) — `?attribute=&attributeValue=`
@@ -192,3 +194,4 @@ Reglas:
 | 2026-12-16 | ML rechazó `localhost` como Redirect URI. Se creó la página puente en GitHub Pages y la conexión automática. | 👤 Activar GitHub Pages, cargar el nuevo Redirect URI en DevCenter y enviar a validación. |
 | 2026-12-16 | App enviada a validación; figura "En revisión" en DevCenter. Se pausa el desarrollo hasta la aprobación, para no construir sobre datos sin verificar. | 👤 Al aprobarse: cargar App ID y Secret Key en `backend/.env`, conectar la cuenta → correr `scripts.ml_probe` (única vez). |
 | 2026-12-18 | App aprobada, cuenta conectada (la página puente funcionó). Prueba real con 9 llamadas: OK categorías, tendencias (50+50) y catálogo (sin precio); 403 en más vendidos, precios por vendedor y búsqueda de publicaciones. | 👤 Probar *Métricas del negocio* (lectura) en "Administrar permisos" y/o consultar a soporte de ML. 🤖 Adaptar UI a lo disponible. |
+| 2026-12-18 | Pantallas para ver todo lo que trae ML (Tendencias, Catálogo, Ficha, Categorías, Datos crudos), servidas desde caché local. Verificado: 6 consultas respondidas sin ninguna llamada a ML. 24 tests OK. | 👤 Recorrer la app y decidir qué datos sirven. 👤 Gestionar acceso a más vendidos y precios. |
