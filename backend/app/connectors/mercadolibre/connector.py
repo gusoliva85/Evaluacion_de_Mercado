@@ -54,6 +54,16 @@ class MercadoLibreConnector:
         finally:
             self._c.bypass_cache = previous
 
+    @contextmanager
+    def cached_only(self) -> Iterator[None]:
+        """Dentro del bloque, sólo se usa lo guardado localmente: 0 llamadas a ML."""
+        previous = self._c.cache_only
+        self._c.cache_only = True
+        try:
+            yield
+        finally:
+            self._c.cache_only = previous
+
     # ---------- Categorías ----------
     def categories(self) -> list[CategoryOut]:
         data = self._c.get(f"/sites/{self.site_id}/categories")

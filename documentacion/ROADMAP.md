@@ -166,9 +166,11 @@ Reglas:
 ## Fase 8 — Diseño y UX (continuo)
 
 - [x] Base visual con tokens (claro/oscuro), layout con navegación lateral, responsive básico
-- [ ] 🤖 Dashboard de inicio con resumen (top movimientos, tendencias nuevas, oportunidades)
-- [ ] 🤖 Librería de gráficos (evolución de precio/posición)
-- [ ] 🤖 Definir identidad visual (paleta, tipografía, logo)
+- [x] 🤖 Rediseño neumórfico premium (Stone 60 / Jet 30 / Rocket 10), glass, transiciones y hovers (2026-12-19)
+- [x] 🤖 Portada "Lo más vendido" por rubros (0 llamadas) + pantalla de rubro con ranking, búsquedas y subrubros
+- [ ] 🤖 Dashboard con movimientos (entra/sale del top, tendencias nuevas) cuando haya histórico
+- [-] 🤖 Gráficos: barras propias en CSS (subrubros); falta evolución de precio/posición
+- [x] 🤖 Identidad visual: paleta Stone/Jet/Rocket, tipografía Sora (logo: pendiente)
 - [ ] 🤖 Evaluar librería de componentes / Tailwind
 - [ ] 🤖 Filtros avanzados y tablas ordenables
 
@@ -195,3 +197,4 @@ Reglas:
 | 2026-12-16 | App enviada a validación; figura "En revisión" en DevCenter. Se pausa el desarrollo hasta la aprobación, para no construir sobre datos sin verificar. | 👤 Al aprobarse: cargar App ID y Secret Key en `backend/.env`, conectar la cuenta → correr `scripts.ml_probe` (única vez). |
 | 2026-12-18 | App aprobada, cuenta conectada (la página puente funcionó). Prueba real con 9 llamadas: OK categorías, tendencias (50+50) y catálogo (sin precio); 403 en más vendidos, precios por vendedor y búsqueda de publicaciones. | 👤 Probar *Métricas del negocio* (lectura) en "Administrar permisos" y/o consultar a soporte de ML. 🤖 Adaptar UI a lo disponible. |
 | 2026-12-18 | Pantallas para ver todo lo que trae ML (Tendencias, Catálogo, Ficha, Categorías, Datos crudos), servidas desde caché local. Verificado: 6 consultas respondidas sin ninguna llamada a ML. 24 tests OK. | 👤 Recorrer la app y decidir qué datos sirven. 👤 Gestionar acceso a más vendidos y precios. |
+| 2026-12-19 | Rediseño completo neumórfico y foco en "lo más vendido" por rubro. Portada sin llamadas; rubro con ~3 llamadas la primera vez. Más vendidos sigue bloqueado por ML: se muestra lo más buscado, rotulado como búsquedas. 27 tests OK. | 👤 Gestionar habilitación de `/highlights` (permiso *Métricas del negocio* o soporte ML). |

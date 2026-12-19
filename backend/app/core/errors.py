@@ -48,6 +48,13 @@ class UpstreamRateLimitError(AppError):
     code = "upstream_rate_limited"
 
 
+class NotCachedError(AppError):
+    """Se pidió un dato sólo desde la caché local y todavía no fue descargado."""
+
+    status_code = 409
+    code = "not_cached"
+
+
 class UpstreamError(AppError):
     status_code = 502
     code = "upstream_error"

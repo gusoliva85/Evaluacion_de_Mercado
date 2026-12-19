@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -61,7 +61,9 @@ class SnapshotRepository:
             .options(selectinload(RankingSnapshot.entries))
         )
 
-    def latest_ranking(self, category_id: str, since: datetime) -> RankingSnapshot | None:
+    def latest_ranking(
+        self, category_id: str, since: datetime = datetime(1970, 1, 1, tzinfo=UTC)
+    ) -> RankingSnapshot | None:
         return self.db.scalar(
             select(RankingSnapshot)
             .where(RankingSnapshot.category_id == category_id, RankingSnapshot.captured_at >= since)

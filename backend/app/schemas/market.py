@@ -156,3 +156,23 @@ class SnapshotSummary(BaseModel):
     category_id: str | None
     captured_at: datetime
     entries: int
+
+
+class RubroSummary(BaseModel):
+    """Resumen de un rubro (categoría raíz) armado SÓLO con datos ya descargados."""
+
+    id: str
+    name: str
+    total_items: int | None = None
+    # available = hay datos · blocked = ML no lo habilita · pending = todavía no descargado
+    best_sellers_status: str
+    best_sellers_top: list[HighlightEntry] = []
+    best_sellers_captured_at: datetime | None = None
+    trends_status: str
+    trends_top: list[TrendKeyword] = []
+
+
+class OverviewOut(BaseModel):
+    general_trends_status: str
+    general_trends: list[TrendKeyword] = []
+    rubros: list[RubroSummary]

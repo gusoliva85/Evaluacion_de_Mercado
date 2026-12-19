@@ -1,5 +1,6 @@
 """Casos de uso de investigación de mercado sobre Mercado Libre."""
 
+import contextlib
 import logging
 from datetime import timedelta
 
@@ -7,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.connectors.mercadolibre.connector import SOURCE, MercadoLibreConnector
 from app.core.config import Settings
-from app.core.errors import AppError, UpstreamPermissionError
+from app.core.errors import AppError, NotCachedError, UpstreamPermissionError
 from app.db.base import as_utc, utcnow
 from app.repositories.catalog_repo import CategoryRepository
 from app.repositories.snapshot_repo import SnapshotRepository
@@ -19,6 +20,8 @@ from app.schemas.market import (
     CategoryOut,
     HighlightEntry,
     Listing,
+    OverviewOut,
+    RubroSummary,
     SearchOut,
     SnapshotSummary,
     TrendKeyword,
@@ -202,6 +205,77 @@ class MarketService:
             available_sorts=sorts,
             notice=notice,
         )
+
+    # ---------- Resumen por rubros (0 llamadas a ML) ----------
+    def overview(self) -> OverviewOut:
+        roots = self.categories_repo.list_roots(SOURCE, self.ml.site_id)
+        if not roots:
+            try:
+                with self.ml.cached_only():
+                    self.categories_repo.upsert_many(SOURCE, self.ml.site_id, self.ml.categories())
+                roots = self.categories_repo.list_roots(SOURCE, self.ml.site_id)
+            except NotCachedError:
+                roots = []
+        general_status, general = self._cached_trends(None, limit=10)
+        return OverviewOut(
+            general_trends_status=general_status,
+            general_trends=general,
+            rubros=[self._rubro_summary(r.id, r.name) for r in roots],
+        )
+
+    def download_rubro(self, category_id: str) -> RubroSummary:
+        """Baja lo que falte de un rubro (detalle, tendencias, más vendidos). Cada recurso se
+        pide sólo si no está en caché; un recurso bloqueado no frena a los demás."""
+        name = category_id
+        try:
+            name = self.category(category_id).name
+        except AppError as exc:
+            log.info("Rubro %s: detalle no disponible (%s)", category_id, exc.code)
+        for step in (lambda: self.trends(category_id), lambda: self.best_sellers(category_id)):
+            try:
+                step()
+            except AppError as exc:
+                log.info("Rubro %s: %s", category_id, exc.code)
+        return self._rubro_summary(category_id, name)
+
+    def _rubro_summary(self, category_id: str, name: str) -> RubroSummary:
+        total = None
+        with self.ml.cached_only(), contextlib.suppress(AppError):
+            total = self.ml.category(category_id).total_items
+        snap = self.snapshots.latest_ranking(category_id)
+        if snap:
+            ranking = self._best_sellers_from_snapshot(snap)
+            bs_status, bs_top, bs_at = "available", ranking.entries[:5], ranking.captured_at
+        else:
+            bs_top, bs_at = [], None
+            with self.ml.cached_only():
+                try:
+                    self.ml.highlights(category_id)
+                    bs_status = "pending"  # en caché pero sin snapshot: se arma al abrir el rubro
+                except UpstreamPermissionError:
+                    bs_status = "blocked"
+                except AppError:
+                    bs_status = "pending"
+        t_status, t_top = self._cached_trends(category_id, limit=5)
+        return RubroSummary(
+            id=category_id,
+            name=name,
+            total_items=total,
+            best_sellers_status=bs_status,
+            best_sellers_top=bs_top,
+            best_sellers_captured_at=bs_at,
+            trends_status=t_status,
+            trends_top=t_top,
+        )
+
+    def _cached_trends(self, category_id: str | None, limit: int) -> tuple[str, list[TrendKeyword]]:
+        with self.ml.cached_only():
+            try:
+                return "available", self.ml.trends(category_id)[:limit]
+            except UpstreamPermissionError:
+                return "blocked", []
+            except AppError:
+                return "pending", []
 
     # ---------- Catálogo ----------
     def catalog_search(

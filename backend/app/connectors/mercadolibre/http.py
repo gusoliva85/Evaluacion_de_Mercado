@@ -15,6 +15,7 @@ from app.connectors.mercadolibre.cache_policy import ttl_for
 from app.connectors.mercadolibre.constants import SOURCE
 from app.core.config import Settings
 from app.core.errors import (
+    NotCachedError,
     UpstreamError,
     UpstreamNotFoundError,
     UpstreamPermissionError,
@@ -50,6 +51,8 @@ class MercadoLibreHttpClient:
         self._ttl = ttl
         # True = ignorar la caché y pedir a ML (botón "Actualizar").
         self.bypass_cache = False
+        # True = responder SÓLO con lo guardado (aunque esté vencido); nunca llamar a ML.
+        self.cache_only = False
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         params = {k: v for k, v in (params or {}).items() if v is not None}
@@ -57,7 +60,8 @@ class MercadoLibreHttpClient:
 
         if self._cache is not None and not self.bypass_cache:
             hit = self._cache.get(SOURCE, key)
-            if hit and utcnow() - hit.fetched_at < self._ttl(path, hit.status_code):
+            fresh = hit is not None and utcnow() - hit.fetched_at < self._ttl(path, hit.status_code)
+            if hit and (fresh or self.cache_only):
                 if hit.status_code < 400:
                     return hit.body
                 raise self._to_domain_error(
@@ -67,6 +71,8 @@ class MercadoLibreHttpClient:
                     {"cached": True, "fetched_at": hit.fetched_at.isoformat()},
                 )
 
+        if self.cache_only:
+            raise NotCachedError("Dato todavía no descargado.", {"path": path})
         status, body = self._fetch(path, params)
         if self._cache is not None and (status < 400 or status in NEGATIVE_CACHEABLE):
             self._cache.put(SOURCE, key, path, params, status, body)

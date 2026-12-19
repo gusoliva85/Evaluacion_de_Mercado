@@ -1,5 +1,7 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
+import { HomePage } from '@/features/home/HomePage'
+import { RubroPage } from '@/features/rubro/RubroPage'
 import { CatalogPage } from '@/features/catalog/CatalogPage'
 import { ProductPage } from '@/features/catalog/ProductPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
@@ -14,7 +16,8 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, element: <Navigate to="/tendencias" replace /> },
+      { index: true, element: <HomePage /> },
+      { path: 'rubros/:id', element: <RubroPage /> },
       { path: 'catalogo', element: <CatalogPage /> },
       { path: 'catalogo/:id', element: <ProductPage /> },
       { path: 'categorias', element: <CategoriesPage /> },

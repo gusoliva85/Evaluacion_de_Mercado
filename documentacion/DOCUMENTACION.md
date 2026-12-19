@@ -203,7 +203,9 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 
 | Pantalla | Qué muestra | Fuente ML |
 |---|---|---|
-| **Tendencias** (pantalla inicial) | 50 términos más buscados, generales o por categoría. Clic → catálogo | `/trends` ✅ |
+| **Lo más vendido** (portada) | Resumen por rubro: ranking de más vendidos (cuando ML lo habilite), lo más buscado general y por rubro, publicaciones por rubro. **Lee sólo datos guardados: 0 llamadas.** Botón "Descargar" por rubro (~3 llamadas, una vez) o para todos los pendientes (con confirmación y 1 llamada por segundo) | `/mercadolibre/overview` |
+| **Rubro** (`/rubros/{id}`) | Ranking completo del rubro, 50 términos más buscados, subrubros con barras de publicaciones | `/highlights`, `/trends`, `/categories/{id}` |
+| **Lo más buscado** | 50 términos más buscados, generales o por categoría. Clic → catálogo | `/trends` ✅ |
 | **Catálogo** | Fichas de producto: fotos, marca, modelo, atributos, características. Ficha completa al hacer clic | `/products/search`, `/products/{id}` ✅ |
 | **Categorías** | Árbol navegable con cantidad de publicaciones por categoría y subcategoría (barras) | `/sites/MLA/categories`, `/categories/{id}` ✅ |
 | **Datos crudos** | Toda respuesta guardada de ML, tal cual (JSON), con estado y fecha. No llama a ML | base local |
@@ -236,6 +238,8 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/trends?category_id=&refresh=false` | Tendencias + snapshot (reutiliza captura < 24 h salvo `refresh=true`) |
 | GET | `/mercadolibre/search?q=&category_id=&sort=&limit=&offset=` | Resultados + `price_stats` |
 | GET | `/mercadolibre/listings/{id}?entity_type=ITEM\|PRODUCT` | Detalle + snapshot de precio |
+| GET | `/mercadolibre/overview` | Portada por rubros, armada **sólo con datos guardados** (nunca llama a ML) |
+| POST | `/mercadolibre/rubros/{id}/download` | Descarga lo que falte de un rubro (detalle, tendencias, más vendidos) |
 | GET | `/mercadolibre/snapshots?category_id=` | Capturas guardadas |
 | GET | `/mercadolibre/catalog/search?q=&category_id=&limit=20&offset=&refresh=` | Productos de catálogo |
 | GET | `/mercadolibre/catalog/products/{id}?refresh=` | Ficha completa de producto |
@@ -279,6 +283,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-19 | Rediseño neumórfico (Stone/Jet/Rocket). Nueva portada "Lo más vendido" por rubros (0 llamadas) y pantalla de rubro. |
 | 2026-12-18 | Caché de respuestas en BD (incluye 403), importador de muestras, pantallas Catálogo, Ficha de producto, Categorías y Datos crudos. Tendencias pasa a ser la pantalla inicial. |
 | 2026-12-18 | App aprobada y cuenta conectada. Validación real: tendencias y catálogo OK; más vendidos, precios por vendedor y búsqueda de publicaciones bloqueados (403). |
 | 2026-12-16 | ML rechaza `localhost` como redirect: se agregó la página puente en GitHub Pages (§3.3) y la conexión automática en *Conexión*. |

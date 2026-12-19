@@ -161,3 +161,22 @@ export interface SnapshotSummary {
   captured_at: string
   entries: number
 }
+
+export type DataStatus = 'available' | 'blocked' | 'pending'
+
+export interface RubroSummary {
+  id: string
+  name: string
+  total_items: number | null
+  best_sellers_status: DataStatus
+  best_sellers_top: HighlightEntry[]
+  best_sellers_captured_at: string | null
+  trends_status: DataStatus
+  trends_top: TrendKeyword[]
+}
+
+export interface Overview {
+  general_trends_status: DataStatus
+  general_trends: TrendKeyword[]
+  rubros: RubroSummary[]
+}

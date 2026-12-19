@@ -1,49 +1,85 @@
-/* Tokens de diseño: ÚNICO lugar para colores, tipografía, espaciados y radios.
-   Un rediseño futuro empieza acá (o se reemplaza por Tailwind/tema de librería). */
+/* =====================================================================
+   Tokens de diseño — Neumorphism "Stone / Jet / Rocket"
+   Proporción: Gallery Stone 60% (superficies) · Jet Black 30% (navegación,
+   texto, héroes) · Rocket Orange 10% (acentos, foco, datos).
+   ÚNICO lugar para colores, sombras, radios, tipografía y movimiento.
+   ===================================================================== */
 :root {
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'JetBrains Mono', monospace;
+  /* --- Tipografía (self-hosted, ver main.tsx) --- */
+  --font-sans: 'Sora Variable', 'Sora', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  --c-bg: #f6f7f9;
-  --c-surface: #ffffff;
-  --c-surface-2: #f0f2f5;
-  --c-border: #e2e5ea;
-  --c-text: #1b1f24;
-  --c-text-muted: #5f6b7a;
-  --c-primary: #2d5bd7;
-  --c-primary-contrast: #ffffff;
-  --c-accent: #ffe14d; /* guiño al amarillo de ML, usado con moderación */
-  --c-success: #1f8a4c;
-  --c-warning: #a86400;
-  --c-warning-bg: #fff6e0;
-  --c-danger: #c0392b;
-  --c-danger-bg: #fdecea;
+  /* --- Gallery Stone (60%) — más claro que el estándar --- */
+  --stone-50: #f8f7f5;
+  --stone-100: #f1efec;   /* fondo base */
+  --stone-200: #e8e5e1;
+  --stone-300: #dbd7d1;
+  --stone-shadow: 166 158 148; /* rgb de la sombra neumórfica */
 
+  /* --- Jet Black (30%) --- */
+  --jet-900: #0e0e0e;
+  --jet-800: #151515;
+  --jet-700: #1f1f1f;
+  --jet-600: #2b2b2b;
+  --jet-text: #f1efec;
+  --jet-muted: #9b958d;
+
+  /* --- Rocket Orange (10%) — vivo y fuerte --- */
+  --rocket: #ff5a0a;        /* acentos, botones, brillo */
+  --rocket-hot: #ff7a1a;
+  --rocket-data: #ea4c00;   /* marcas de datos sobre stone (contraste ≥ 3:1 validado) */
+  --rocket-glow: rgb(255 90 10 / 45%);
+  --rocket-soft: rgb(255 90 10 / 10%);
+  --rocket-gradient: linear-gradient(135deg, #ff8a2a 0%, #ff5a0a 45%, #ff3d00 100%);
+
+  /* --- Semánticos --- */
+  --c-bg: var(--stone-100);
+  --c-surface: var(--stone-100);
+  --c-surface-2: var(--stone-200);
+  --c-border: rgb(var(--stone-shadow) / 22%);
+  --c-text: #161616;
+  --c-text-muted: #645e57;  /* ≥ 4.5:1 sobre stone-100 */
+  --c-primary: var(--rocket);
+  --c-primary-contrast: var(--jet-900);
+  --c-success: #17803d;
+  --c-warning: #9a5b00;
+  --c-warning-bg: #fbefd9;
+  --c-danger: #b3261e;
+  --c-danger-bg: #f9e3df;
+
+  /* --- Neumorphism --- */
+  --neu-raised: 9px 9px 20px rgb(var(--stone-shadow) / 42%), -9px -9px 20px rgb(255 255 255 / 92%);
+  --neu-raised-hover: 14px 14px 30px rgb(var(--stone-shadow) / 48%), -12px -12px 28px rgb(255 255 255 / 100%);
+  --neu-raised-sm: 5px 5px 12px rgb(var(--stone-shadow) / 40%), -5px -5px 12px rgb(255 255 255 / 92%);
+  --neu-inset: inset 5px 5px 11px rgb(var(--stone-shadow) / 42%), inset -5px -5px 11px rgb(255 255 255 / 90%);
+  --neu-inset-sm: inset 3px 3px 7px rgb(var(--stone-shadow) / 40%), inset -3px -3px 7px rgb(255 255 255 / 90%);
+  --glow-rocket: 0 0 0 1px rgb(255 90 10 / 35%), 0 10px 30px -6px var(--rocket-glow);
+
+  /* --- Glass --- */
+  --glass-light: rgb(248 247 245 / 62%);
+  --glass-dark: rgb(21 21 21 / 72%);
+  --glass-blur: blur(18px) saturate(160%);
+
+  /* --- Espaciado / radios --- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-
-  --radius-sm: 6px;
-  --radius-md: 10px;
+  --space-7: 48px;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-sm: var(--neu-raised-sm);
 
-  --sidebar-w: 220px;
-}
+  /* --- Movimiento --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur: 280ms;
+  --dur-slow: 600ms;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-bg: #111418;
-    --c-surface: #181c21;
-    --c-surface-2: #20252c;
-    --c-border: #2c323a;
-    --c-text: #e8eaed;
-    --c-text-muted: #9aa4b1;
-    --c-primary: #6e93ff;
-    --c-warning-bg: #3a2c0c;
-    --c-danger-bg: #3d1a17;
-  }
+  --sidebar-w: 248px;
 }

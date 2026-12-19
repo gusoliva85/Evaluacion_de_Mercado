@@ -18,6 +18,12 @@ export function formatDate(iso: string | null | undefined): string {
   return dateFmt.format(d)
 }
 
+const compactFmt = new Intl.NumberFormat('es-AR', { notation: 'compact', maximumFractionDigits: 1 })
+
+export function formatCompact(n: number | null | undefined): string {
+  return n === null || n === undefined ? '—' : compactFmt.format(n)
+}
+
 export function formatNumber(n: number | null | undefined): string {
   return n === null || n === undefined ? '—' : new Intl.NumberFormat('es-AR').format(n)
 }

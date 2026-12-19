@@ -175,6 +175,8 @@ Principios:
 | 004 | 2026-12-05 | SQLite en desarrollo, PostgreSQL al desplegar | Cero instalación hoy; misma ORM/migraciones |
 | 005 | 2026-12-05 | Patrón conector (adaptador) por marketplace con DTOs de dominio comunes | Agregar plataformas sin tocar servicios/UI |
 | 006 | 2026-12-05 | OAuth con PKCE + pegado manual de URL de retorno | ML exige redirect HTTPS; en local no hay HTTPS |
+| 011 | 2026-12-19 | Sistema visual neumórfico: Gallery Stone 60% / Jet Black 30% / Rocket Orange 10%, tipografía Sora self-hosted, glass en encabezados y héroe, animaciones con `prefers-reduced-motion`. Naranja de datos `#EA4C00` (contraste ≥ 3:1 validado sobre stone) | Pedido de diseño premium; todo centralizado en `styles/tokens.css` |
+| 012 | 2026-12-19 | Modo "sólo caché" en el cliente HTTP (`cached_only`): la portada nunca llama a ML; las descargas son explícitas por rubro | Llamadas limitadas: la vista general no debe gastar cuota |
 | 010 | 2026-12-18 | Caché de respuestas crudas en BD (`api_responses`) dentro del cliente HTTP del conector, con vencimiento por tipo de recurso y caché negativa de 403/404. El conector la usa vía el protocolo `ResponseCache` (sin depender de la BD) | Las llamadas a ML son limitadas: cada dato se pide con la frecuencia con la que cambia. Además deja un registro consultable de todo lo que devuelve la API |
 | 009 | 2026-12-16 | Redirect URI = página puente estática en GitHub Pages (rama `gh-pages`) que reenvía `code`/`state` al frontend local | ML rechaza `localhost`; sin costo ni servidor propio. Reemplazable por el callback del backend al desplegar con HTTPS |
 | 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |

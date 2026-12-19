@@ -10,6 +10,8 @@ from app.schemas.market import (
     CategoryDetailOut,
     CategoryOut,
     Listing,
+    OverviewOut,
+    RubroSummary,
     SearchOut,
     SnapshotSummary,
     TrendsOut,
@@ -28,6 +30,18 @@ def categories(svc: MarketServiceDep, refresh: bool = False) -> list[CategoryOut
 @router.get("/categories/{category_id}", response_model=CategoryDetailOut)
 def category(category_id: str, svc: MarketServiceDep, refresh: bool = False) -> CategoryDetailOut:
     return svc.category(category_id, refresh=refresh)
+
+
+@router.get("/overview", response_model=OverviewOut)
+def overview(svc: MarketServiceDep) -> OverviewOut:
+    """Portada: más vendidos y más buscados por rubro. SÓLO datos ya descargados (0 llamadas)."""
+    return svc.overview()
+
+
+@router.post("/rubros/{category_id}/download", response_model=RubroSummary)
+def download_rubro(category_id: str, svc: MarketServiceDep) -> RubroSummary:
+    """Descarga lo que falte de un rubro (máx. ~3-4 llamadas; lo guardado no se repide)."""
+    return svc.download_rubro(category_id)
 
 
 @router.get("/best-sellers", response_model=BestSellersOut)
