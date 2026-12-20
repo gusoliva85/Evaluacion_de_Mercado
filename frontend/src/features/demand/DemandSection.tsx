@@ -33,6 +33,7 @@ export function DemandSection({ categoryId, title, autoFetch = false }: Props) {
   const build = useMutation({
     mutationFn: () => mlApi.demand(categoryId, true),
     onSuccess: (d) => { qc.setQueryData(key, d); qc.invalidateQueries({ queryKey: qk.overview }) },
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.usage }),
   })
   const [audience, setAudience] = useState<string>('Todos')
 

@@ -23,6 +23,9 @@ from app.schemas.auth import AuthorizeOut, AuthStatusOut, ManualCodeIn
 
 PROVIDER = "mercadolibre"
 PENDING_MAX_AGE = timedelta(minutes=15)
+# Prefijo del `state` que le indica a la página puente (GitHub Pages) que devuelva la conexión
+# a la plataforma publicada en vez de a localhost. Ver DOCUMENTACION §3.3.
+PRODUCTION_STATE_PREFIX = "p."
 
 # Un solo refresh a la vez en el proceso: dos refresh simultáneos con el mismo refresh token
 # harían que el segundo falle (token de un solo uso).
@@ -68,6 +71,8 @@ class MercadoLibreAuthService:
         self._require_config()
         _ = self.cipher  # falla temprano si falta la clave de cifrado
         state = oauth.new_state()
+        if self.settings.is_production:
+            state = PRODUCTION_STATE_PREFIX + state
         verifier = oauth.new_code_verifier() if self.settings.ml_use_pkce else ""
         self.repo.add_pending(PROVIDER, state, verifier)
         self.db.commit()
@@ -115,7 +120,9 @@ class MercadoLibreAuthService:
         self._require_config()
         with _refresh_lock:
             self.db.expire_all()  # releer: otro request pudo haber renovado ya
-            token = self.repo.get_token(PROVIDER)
+            # En Postgres bloquea la fila hasta el commit: dos instancias (Vercel) no pueden
+            # renovar a la vez con el mismo refresh token (de un solo uso).
+            token = self.repo.get_token(PROVIDER, lock=True)
             if token is None or not token.refresh_token_enc:
                 raise NotAuthenticatedError("No hay refresh token. Volvé a conectar la cuenta.")
             margin = timedelta(seconds=self.settings.ml_token_refresh_margin_seconds)

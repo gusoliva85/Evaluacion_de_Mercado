@@ -199,3 +199,17 @@ export interface Demand {
   products: DemandProduct[]
   calls_made: number
 }
+
+export interface SessionInfo {
+  auth_required: boolean
+  authenticated: boolean
+  username: string | null
+}
+
+export interface CallUsage {
+  source: string
+  day: string
+  used: number
+  /** 0 = sin tope */
+  limit: number
+}

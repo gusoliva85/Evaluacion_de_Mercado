@@ -1,4 +1,6 @@
+import ssl
 from collections.abc import Iterator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
@@ -6,17 +8,33 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import BACKEND_DIR, get_settings
 
+# Parámetros de libpq que el driver pg8000 no entiende: se traducen a connect_args.
+_LIBPQ_ONLY = {"sslmode", "channel_binding", "sslrootcert", "options"}
+
+
+def normalize_url(url: str) -> tuple[str, dict]:
+    """Acepta URLs de Postgres tal como las dan Neon/Vercel (`postgres://…?sslmode=require`)
+    y las adapta al driver pg8000 (Python puro: no depende de binarios en el servidor)."""
+    if not url.startswith(("postgres://", "postgresql://", "postgresql+")):
+        return url, {}
+    parts = urlsplit(url)
+    scheme = "postgresql+pg8000"
+    query = dict(parse_qsl(parts.query))
+    sslmode = query.get("sslmode", "")
+    clean = {k: v for k, v in query.items() if k not in _LIBPQ_ONLY}
+    connect_args: dict = {}
+    local = parts.hostname in {"localhost", "127.0.0.1", None}
+    if sslmode in {"require", "verify-ca", "verify-full"} or (not local and sslmode != "disable"):
+        connect_args["ssl_context"] = ssl.create_default_context()
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(clean), "")), connect_args
+
 
 def build_engine(url: str) -> Engine:
+    url, connect_args = normalize_url(url)
     is_sqlite = url.startswith("sqlite")
     if is_sqlite:
         (BACKEND_DIR / "data").mkdir(exist_ok=True)
-    engine = create_engine(
-        url,
-        connect_args={"check_same_thread": False} if is_sqlite else {},
-        pool_pre_ping=not is_sqlite,
-    )
-    if is_sqlite:
+        engine = create_engine(url, connect_args={"check_same_thread": False})
 
         @event.listens_for(engine, "connect")
         def _sqlite_pragmas(dbapi_conn, _record):  # pragma: no cover - trivial
@@ -25,7 +43,17 @@ def build_engine(url: str) -> Engine:
             cur.execute("PRAGMA journal_mode=WAL")
             cur.close()
 
-    return engine
+        return engine
+    # Funciones serverless: pocas conexiones, verificadas y recicladas (Neon corta las ociosas).
+    return create_engine(
+        url,
+        connect_args=connect_args,
+        hide_parameters=True,  # los errores nunca muestran valores (tokens, etc.) en logs
+        pool_pre_ping=True,
+        pool_size=2,
+        max_overflow=3,
+        pool_recycle=240,
+    )
 
 
 engine = build_engine(get_settings().database_url)

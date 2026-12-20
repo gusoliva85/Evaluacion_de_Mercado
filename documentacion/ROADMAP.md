@@ -28,7 +28,7 @@ Reglas:
 | 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
 | 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
 | 6 | Recomendaciones (qué traer, de dónde) | ⚪ Sin empezar |
-| 7 | Operación: login, despliegue, calidad | ⚪ Sin empezar |
+| 7 | Operación: login, despliegue, calidad | 🟡 Listo para publicar en Vercel (login, Postgres, tope de llamadas); falta crear el proyecto |
 | 8 | Evolución de diseño y UX | ⚪ Continuo |
 
 ---
@@ -159,15 +159,22 @@ Reglas:
 
 ## Fase 7 — Operación, seguridad y calidad
 
-- [ ] 🤖 Login propio para los 2 usuarios (obligatorio antes de exponer a internet)
-- [ ] 🤖 Migrar a PostgreSQL
-- [ ] 🤖 Docker / docker-compose
-- [ ] 🤖 Despliegue con HTTPS (habilita el callback OAuth automático)
+- [x] 🤖 Login propio para los 2 usuarios: hash PBKDF2, cookie firmada, anti-CSRF, bloqueo de intentos, cerrado por defecto en producción (2026-12-19)
+- [x] 🤖 Soporte PostgreSQL (Neon) con migraciones automáticas al arrancar; probado con Postgres 17 real (migraciones, copia, concurrencia) (2026-12-19)
+- [x] 🤖 Script `scripts.copy_to_database`: lleva la base local a Postgres sin llamar a ML (2026-12-19)
+- [x] 🤖 Tope diario de llamadas reales a ML (200) + contador visible en el menú (2026-12-19)
+- [x] 🤖 Configuración de Vercel (`vercel.json`, servicios frontend + API, cabeceras de seguridad, CSP) (2026-12-19)
+- [x] 🤖 Página puente: vuelve a producción o a local según el `state` (2026-12-19)
+- [ ] 👤 Crear el proyecto en Vercel y cargar variables (DOCUMENTACION §10.2 A)
+- [ ] 👤 Crear la base Neon desde Vercel y pegar `DATABASE_URL` en `backend/.env` (§10.2 B–C)
+- [ ] 🤖 Copiar la base local a Neon y verificar la URL publicada (§10.2 C–D)
+- [-] 🤖 Despliegue con HTTPS: configuración lista y probada localmente en modo producción con HTTPS; falta el primer deploy real
+- [ ] 🤖 Docker / docker-compose (ya no es necesario para publicar; queda opcional)
 - [ ] 🤖 Backups de la base
 - [ ] 🤖 CI (tests + lint en cada push)
 - [ ] 🤖 Tests del frontend (Vitest + Testing Library)
 - [ ] 🤖 Generar tipos TS desde OpenAPI (evita desincronizar `api/types.ts`)
-- [ ] 🤖 Logs estructurados y registro de consumo de cuota por API
+- [-] 🤖 Logs estructurados y registro de consumo de cuota por API (consumo diario de ML ✅; logs estructurados pendientes)
 
 ## Fase 8 — Diseño y UX (continuo)
 
@@ -206,3 +213,4 @@ Reglas:
 | 2026-12-19 | Rediseño completo neumórfico y foco en "lo más vendido" por rubro. Portada sin llamadas; rubro con ~3 llamadas la primera vez. Más vendidos sigue bloqueado por ML: se muestra lo más buscado, rotulado como búsquedas. 27 tests OK. | 👤 Gestionar habilitación de `/highlights` (permiso *Métricas del negocio* o soporte ML). |
 | 2026-12-19 | Neumorphism suavizado: relieve sólo en tarjetas principales, botones y campos; elementos secundarios planos. | Definir con el usuario el enfoque de "lo más pedido a nivel producto" y el explorador de todos los datos. |
 | 2026-12-19 | Definido con el usuario: búsquedas→productos (hasta que ML habilite el ranking), divisiones rubro/público/precio, volumen medio (20 general + 5 por rubro), AliExpress primero. Implementado "Lo más pedido": endpoint `/mercadolibre/demand`, portada y rubro. Lista general armada con 14 llamadas reales (59 productos de 20 términos). Lectura posterior: 0 llamadas. 30 tests OK. | Paso 3: sección "Todos los datos". |
+| 2026-12-19 | Preparado para Vercel: login de 2 usuarios, anti-CSRF, cerrado por defecto, Postgres (pg8000) con migraciones automáticas, copia de la base local (0 llamadas), tope diario de 200 llamadas a ML con contador en el menú, CSP/HSTS, puente OAuth con prefijo `p.`. Probado con Postgres 17 real: migraciones, copia idempotente, 4 arranques simultáneos, tope con 60 pedidos concurrentes (pasaron exactamente 25 de 25), y la app compilada por HTTPS en modo producción (login, portada, rubro, cierre de sesión; 0 errores de consola; 0 llamadas a ML). Se detectó y corrigió: `scope` del token > 255 caracteres (pasa a texto), hash con `$` mal interpretado por el shell, `queryClient.clear()` que trababa el login. 43 tests OK. | 👤 Crear proyecto y base en Vercel (DOCUMENTACION §10). |

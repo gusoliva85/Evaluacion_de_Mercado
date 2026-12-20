@@ -106,14 +106,16 @@ https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html
 
 Flujo:
 1. En *Conexión* → **Conectar con Mercado Libre** → iniciás sesión y aceptás.
-2. ML redirige a la página puente con `?code=…&state=…`. La página (HTML estático, sin servidor) borra el código de la barra de direcciones y te reenvía a `http://localhost:5173/conexion?code=…&state=…`.
+2. ML redirige a la página puente con `?code=…&state=…`. La página (HTML estático, sin servidor) borra el código de la barra de direcciones y te reenvía a la pantalla *Conexión*:
+   - si el `state` empieza con `p.` (lo genera el backend publicado) → `https://evaluacion-de-mercado.vercel.app/conexion`;
+   - si no → `http://localhost:5173/conexion`.
 3. La pantalla *Conexión* completa el canje sola. Si el frontend no estaba corriendo, la página puente muestra la URL para copiarla y pegarla en *Conexión*.
 
 Seguridad: el código de autorización viaja a GitHub Pages en la URL, pero es de un solo uso, vence en minutos y no sirve sin el `client_secret` y el `code_verifier` de PKCE, que nunca salen del backend. El `state` impide que alguien inyecte un código ajeno.
 
 Configuración única: en GitHub → **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)`**.
 
-Cuando la app se despliegue con HTTPS propio, se registra `https://<dominio>/api/v1/auth/mercadolibre/callback` y la página puente deja de hacer falta.
+Así hay **un solo Redirect URI** registrado en DevCenter para local y producción (no hace falta tocar la app de ML al publicar). Si cambia el dominio de Vercel, se actualiza la constante `PRODUCTION` en `callback.html` (rama `gh-pages`).
 
 ### 3.4 Duración de la conexión
 
@@ -227,11 +229,14 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/health` | Estado del backend y si ML está configurado |
+| GET | `/health` | Estado del backend, si ML está configurado y si se exige login (pública) |
+| GET | `/session` | ¿Hay que iniciar sesión? ¿hay sesión? (pública) |
+| POST | `/session/login` | Body `{"username","password"}` → cookie de sesión (pública) |
+| POST | `/session/logout` | Cierra la sesión |
+| GET | `/mercadolibre/usage` | Llamadas reales a ML usadas hoy (UTC) y tope diario. No llama a ML |
 | GET | `/auth/mercadolibre/status` | ¿Configurado? ¿Conectado? vencimiento, scopes |
 | POST | `/auth/mercadolibre/authorize` | Devuelve URL de autorización (state + PKCE) |
-| GET | `/auth/mercadolibre/callback` | Destino del redirect (cuando hay HTTPS) |
-| POST | `/auth/mercadolibre/manual` | Body `{"redirected_url": "..."}` |
+| POST | `/auth/mercadolibre/manual` | Body `{"redirected_url": "..."}` o `{"code","state"}` |
 | DELETE | `/auth/mercadolibre` | Desconecta (borra tokens) |
 | GET | `/mercadolibre/categories?refresh=false` | Categorías raíz (cache 24 h) |
 | GET | `/mercadolibre/categories/{id}` | Detalle: ruta, subcategorías, total de ítems |
@@ -250,7 +255,9 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 
 Todas las rutas `/mercadolibre/*` aceptan `refresh=true` para ignorar la caché local.
 
-Errores: `{"error": {"code": "...", "message": "...", "details": {...}}}`. Códigos: `not_authenticated` (401), `oauth_error` (400), `upstream_forbidden` (403), `upstream_not_found` (404), `upstream_rate_limited` (429), `upstream_error` (502), `configuration_error` (500).
+**Acceso:** si hay usuarios configurados (`AUTH_USERS`, siempre en producción), todo salvo `/health` y `/session*` exige la cookie de sesión **y** la cabecera `X-Requested-With: fetch` (la pone el frontend; bloquea pedidos disparados desde otros sitios). En producción no se publica `/docs`.
+
+Errores: `{"error": {"code": "...", "message": "...", "details": {...}}}`. Códigos: `session_required` (401, falta iniciar sesión en la plataforma), `invalid_credentials` (401), `login_blocked` (429), `forbidden_request` (403, falta la cabecera), `call_budget_exceeded` (429, tope diario de ML), `not_authenticated` (401, cuenta de ML), `oauth_error` (400), `upstream_forbidden` (403), `upstream_not_found` (404), `upstream_rate_limited` (429), `upstream_error` (502), `configuration_error` (500).
 
 ## 7. Comandos frecuentes
 
@@ -280,11 +287,16 @@ npm run lint        # oxlint
 | `not_authenticated` tras meses | Refresh token vencido/revocado | Reconectar en *Conexión* |
 | DevCenter: "no tenés permisos para crear una aplicación" | Cuenta no habilitada por Open Platform | Ver §3.6 |
 | Error al descifrar token | Cambió `TOKEN_ENCRYPTION_KEY` | Reconectar |
+| Producción: "Falta configurar el servidor" | Falta alguna variable en Vercel (`details.missing` dice cuál) | Cargarla (§10) y *Redeploy* |
+| "Demasiados intentos fallidos" | 5 contraseñas mal en 15 min para ese usuario | Esperar 15 min |
+| "Se alcanzó el tope diario…" (`call_budget_exceeded`) | Se usaron las llamadas del día (`ML_DAILY_CALL_BUDGET`) | Lo guardado se sigue viendo; el cupo se renueva a las 00:00 UTC (21:00 de Argentina) |
+| `login` en `http://` no queda guardado | La cookie es `Secure` en producción | Usar la URL `https://` de Vercel |
 
 ## 9. Registro de cambios
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-19 | Listo para publicar en Vercel: login de 2 usuarios, cabecera anti-CSRF, cierre por defecto en producción, Postgres (Neon) con migraciones automáticas, script de copia de la base local, tope diario de llamadas a ML con contador en el menú, cabeceras de seguridad. Se quitó `/auth/mercadolibre/callback` (no se usaba). |
 | 2026-12-19 | "Lo más pedido" a nivel producto: portada general (20 términos) y por rubro (5), división por público y por rango de precio (pendiente de precios). Neumorphism suavizado. |
 | 2026-12-19 | Rediseño neumórfico (Stone/Jet/Rocket). Nueva portada "Lo más vendido" por rubros (0 llamadas) y pantalla de rubro. |
 | 2026-12-18 | Caché de respuestas en BD (incluye 403), importador de muestras, pantallas Catálogo, Ficha de producto, Categorías y Datos crudos. Tendencias pasa a ser la pantalla inicial. |
@@ -293,3 +305,49 @@ npm run lint        # oxlint
 | 2026-12-16 | Caché por capturas (ranking 6 h, tendencias 24 h), botón "Actualizar desde ML", script `scripts.ml_probe` para validar con pocas llamadas. |
 | 2026-12-09 | Documentado bloqueo de alta en DevCenter y solicitud a Open Platform (§3.6). |
 | 2026-12-05 | Versión inicial: backend FastAPI + frontend React; conector Mercado Libre (OAuth PKCE, más vendidos, tendencias, búsqueda con estadísticas, histórico de capturas). |
+
+## 10. Publicar en Vercel (producción)
+
+Arquitectura: un proyecto de Vercel con dos *servicios* (`vercel.json`): el frontend (Vite, estático) en `/` y la API (FastAPI, función Python) en `/api`. Mismo dominio, sin CORS. Base de datos: **Neon** (Postgres gratis, se crea desde Vercel).
+
+### 10.1 Qué protege la publicación
+- **Login obligatorio** (usuario y contraseña de cada uno). Sin sesión, la API no devuelve nada; si falta configurar algo, **queda cerrada** ("Falta configurar el servidor") en vez de abierta.
+- Contraseñas guardadas sólo como hash (PBKDF2, 600.000 iteraciones). Sesión en cookie `HttpOnly` + `Secure` + `SameSite=Lax` firmada; dura `SESSION_HOURS` (72 h). Cambiar `SESSION_SECRET` cierra todas las sesiones.
+- 5 intentos fallidos en 15 min bloquean ese usuario 15 min (y 20 fallos bloquean la IP).
+- **Tope diario de llamadas a ML** (`ML_DAILY_CALL_BUDGET`, 200 por defecto), compartido entre todas las instancias y pestañas. Se ve en el menú lateral ("Llamadas a ML hoy").
+- Cabeceras: CSP estricta (sólo scripts propios; imágenes de `http2.mlstatic.com`), HSTS, `X-Frame-Options: DENY`, `noindex`. La API responde `no-store` (ningún navegador/proxy guarda los datos). Sin `/docs` en producción.
+
+### 10.2 Pasos (una sola vez)
+
+**A. Importar el proyecto** (pantalla *New Project* de Vercel)
+1. *Root Directory*: `./` · *Application Preset*: **Services** (no tocar *Import single project*).
+2. Abrir **Environment Variables** y cargar (marcar sólo el entorno **Production**):
+
+| Variable | Valor |
+|---|---|
+| `TOKEN_ENCRYPTION_KEY` | **La misma** que está en `backend/.env` (si no, la conexión con ML copiada no se puede leer) |
+| `ML_CLIENT_ID` | La misma de `backend/.env` |
+| `ML_CLIENT_SECRET` | La misma de `backend/.env` |
+| `ML_REDIRECT_URI` | `https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html` |
+| `AUTH_USERS` | Salida de `uv run python -m scripts.hash_password <usuario>` para cada uno, unidas con `;` |
+| `SESSION_SECRET` | Salida de `uv run python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+
+   Los valores se pegan **directamente en Vercel** (nunca en chats ni en el repo).
+3. **Deploy**. Sin base todavía, la API queda cerrada (es lo esperado).
+
+**B. Base de datos**
+4. En el proyecto: **Storage → Create Database → Neon** → crear (plan Free, región **Washington, D.C. / US East**: es donde corren por defecto las funciones de Vercel, así cada consulta a la base es rápida) y **conectarla al proyecto** dejando el prefijo por defecto (crea `DATABASE_URL`).
+5. **Deployments → ⋯ → Redeploy**. Al arrancar, el backend crea las tablas solo.
+
+**C. Llevar lo ya descargado (0 llamadas a ML)**
+6. Copiar el valor de `DATABASE_URL` (Storage → la base → *.env.local* → mostrar) y pegarlo en `backend/.env` como `DATABASE_URL=…`.
+7. Desde `backend/`: `uv run python -m scripts.copy_to_database`. Copia caché, categorías, capturas y la conexión con ML. Se puede repetir: no duplica.
+8. Reiniciar el backend local. **Desde ahora local y producción usan la misma base**: mismos datos, misma conexión con ML y mismo tope diario. Es a propósito: el refresh token de ML es de un solo uso; con dos bases, la primera que lo renueve dejaría a la otra desconectada.
+
+**D. Probar**
+9. Abrir `https://<proyecto>.vercel.app`, ingresar con el usuario. Si el dominio no es `evaluacion-de-mercado.vercel.app`, actualizar `PRODUCTION` en `callback.html` (rama `gh-pages`) para que "Conectar con Mercado Libre" vuelva a producción.
+
+### 10.3 Operación
+- Cada `git push` a `main` publica solo. Las *Preview* (otras ramas) no tienen variables → quedan cerradas.
+- Agregar/quitar un usuario: regenerar `AUTH_USERS` en Vercel y *Redeploy* (quien sale de la lista pierde la sesión al instante).
+- Migraciones nuevas: se aplican solas al arrancar (con lock para que varias instancias no choquen).

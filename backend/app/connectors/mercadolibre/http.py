@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from app.connectors.base import ResponseCache, TokenProvider
+from app.connectors.base import CallBudget, ResponseCache, TokenProvider
 from app.connectors.mercadolibre.cache_policy import ttl_for
 from app.connectors.mercadolibre.constants import SOURCE
 from app.core.config import Settings
@@ -42,6 +42,7 @@ class MercadoLibreHttpClient:
         sleep=time.sleep,
         cache: ResponseCache | None = None,
         ttl: Callable[[str, int], timedelta] = ttl_for,
+        budget: CallBudget | None = None,
     ) -> None:
         self._settings = settings
         self._tokens = token_provider
@@ -49,6 +50,7 @@ class MercadoLibreHttpClient:
         self._sleep = sleep
         self._cache = cache
         self._ttl = ttl
+        self._budget = budget
         # True = ignorar la caché y pedir a ML (botón "Actualizar").
         self.bypass_cache = False
         # True = responder SÓLO con lo guardado (aunque esté vencido); nunca llamar a ML.
@@ -88,6 +90,8 @@ class MercadoLibreHttpClient:
         attempt = 0
         while True:
             token = self._tokens.get_access_token()
+            if self._budget is not None:
+                self._budget.consume(SOURCE)  # cada intento real cuenta, también reintentos
             self.calls_made += 1
             try:
                 resp = self._http.get(

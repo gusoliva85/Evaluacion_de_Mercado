@@ -1,8 +1,15 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { http } from './client'
 import type {
-  AuthStatus, AuthorizeResponse, BestSellers, CatalogProduct, CatalogSearch, Category,
+  AuthStatus, AuthorizeResponse, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
   CategoryDetail, Demand, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
+
+export const sessionApi = {
+  current: () => http.get<SessionInfo>('/session'),
+  login: (username: string, password: string) => http.post<SessionInfo>('/session/login', { username, password }),
+  logout: () => http.post<SessionInfo>('/session/logout'),
+}
 
 export const authApi = {
   status: () => http.get<AuthStatus>('/auth/mercadolibre/status'),
@@ -15,6 +22,8 @@ export const authApi = {
 export const mlApi = {
   /** Portada: sólo datos ya descargados (el backend no llama a ML). */
   overview: () => http.get<Overview>('/mercadolibre/overview'),
+  /** Llamadas reales a ML usadas hoy y tope diario (no llama a ML). */
+  usage: () => http.get<CallUsage>('/mercadolibre/usage'),
   /** Lo más pedido a nivel producto. fetch=false: sólo lo guardado (0 llamadas). */
   demand: (categoryId: string | null, fetch = false) =>
     http.get<Demand>('/mercadolibre/demand', { ...(categoryId ? { category_id: categoryId } : {}), fetch }),
@@ -42,8 +51,15 @@ export const dataApi = {
   response: (id: number) => http.get<RawResponse>(`/data/responses/${id}`),
 }
 
+/** Borra de memoria todo lo cargado salvo la sesión (al entrar o salir de la plataforma).
+ *  No usar `clear()`: desconectaría la consulta de sesión que mira AuthGate. */
+export const forgetDataExceptSession = (qc: QueryClient) =>
+  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
+
 export const qk = {
   overview: ['ml', 'overview'] as const,
+  session: ['session'] as const,
+  usage: ['ml', 'usage'] as const,
   demand: (categoryId: string | null) => ['ml', 'demand', categoryId ?? 'general'] as const,
   catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,
   catalogProduct: (id: string) => ['ml', 'catalog', 'product', id] as const,

@@ -2,7 +2,9 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import DemandServiceDep, MarketServiceDep
+from app.api.deps import CallBudgetDep, DemandServiceDep, MarketServiceDep
+from app.connectors.mercadolibre.constants import SOURCE
+from app.schemas.access import CallUsageOut
 from app.schemas.market import (
     BestSellersOut,
     CatalogProduct,
@@ -31,6 +33,12 @@ def categories(svc: MarketServiceDep, refresh: bool = False) -> list[CategoryOut
 @router.get("/categories/{category_id}", response_model=CategoryDetailOut)
 def category(category_id: str, svc: MarketServiceDep, refresh: bool = False) -> CategoryDetailOut:
     return svc.category(category_id, refresh=refresh)
+
+
+@router.get("/usage", response_model=CallUsageOut)
+def usage(budget: CallBudgetDep) -> CallUsageOut:
+    """Llamadas reales a ML usadas hoy (UTC) y el tope diario. No llama a ML."""
+    return budget.usage(SOURCE)
 
 
 @router.get("/demand", response_model=DemandOut)

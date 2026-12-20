@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { authApi, qk } from '@/api/endpoints'
+import { authApi, forgetDataExceptSession, mlApi, qk, sessionApi } from '@/api/endpoints'
 import { Icon } from '@/components/Icon'
 
 const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string }[] }[] = [
@@ -30,8 +31,18 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
 ]
 
 export function Layout() {
-  const status = useQuery({ queryKey: qk.authStatus, queryFn: authApi.status })
+  const qc = useQueryClient()
   const location = useLocation()
+  const status = useQuery({ queryKey: qk.authStatus, queryFn: authApi.status })
+  const session = useQuery({ queryKey: qk.session, queryFn: sessionApi.current, staleTime: Infinity })
+  // Se refresca al navegar (cada página puede haber gastado llamadas).
+  const usage = useQuery({ queryKey: qk.usage, queryFn: mlApi.usage, staleTime: 0 })
+  const logout = useMutation({
+    mutationFn: sessionApi.logout,
+    onSuccess: (s) => { qc.setQueryData(qk.session, s); forgetDataExceptSession(qc) },
+  })
+  const u = usage.data
+  useEffect(() => { qc.invalidateQueries({ queryKey: qk.usage }) }, [location.pathname, qc])
   const connected = status.data?.connected
   return (
     <div className="layout">
@@ -56,11 +67,22 @@ export function Layout() {
           </div>
         ))}
         <div className="sidebar-footer">
+          {u && (
+            <div className="usage" title="Llamadas reales a Mercado Libre hoy (UTC). Lo que sale de la caché no cuenta.">
+              <span>Llamadas a ML hoy: <b style={{ color: 'var(--jet-text)' }}>{u.used}</b>{u.limit > 0 && ` / ${u.limit}`}</span>
+              {u.limit > 0 && <div className="usage-bar"><div style={{ width: `${Math.min(100, (u.used / u.limit) * 100)}%` }} /></div>}
+            </div>
+          )}
           {status.data && (
             <NavLink to="/conexion" className={`badge ${connected ? 'badge-ok' : 'badge-off'}`}>
               <span className="dot" />
               {connected ? 'Mercado Libre conectado' : 'Mercado Libre sin conectar'}
             </NavLink>
+          )}
+          {session.data?.auth_required && (
+            <button className="logout" onClick={() => logout.mutate()} disabled={logout.isPending}>
+              {session.data.username} · Cerrar sesión
+            </button>
           )}
         </div>
       </aside>

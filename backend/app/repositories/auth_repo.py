@@ -11,8 +11,11 @@ class AuthRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def get_token(self, provider: str) -> OAuthToken | None:
-        return self.db.scalar(select(OAuthToken).where(OAuthToken.provider == provider))
+    def get_token(self, provider: str, lock: bool = False) -> OAuthToken | None:
+        q = select(OAuthToken).where(OAuthToken.provider == provider)
+        if lock:
+            q = q.with_for_update()  # SQLite lo ignora; Postgres bloquea la fila
+        return self.db.scalar(q)
 
     def save_token(
         self,

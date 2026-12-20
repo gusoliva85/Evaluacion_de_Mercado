@@ -12,7 +12,13 @@ from contextlib import nullcontext
 from sqlalchemy.orm import Session
 
 from app.connectors.mercadolibre.connector import MercadoLibreConnector
-from app.core.errors import AppError, NotCachedError, UpstreamPermissionError
+from app.core.errors import (
+    AppError,
+    CallBudgetExceededError,
+    NotCachedError,
+    UpstreamPermissionError,
+    UpstreamRateLimitError,
+)
 from app.repositories.catalog_repo import CategoryRepository
 from app.schemas.market import DemandOut, DemandProduct
 from app.services.audience import audience_of
@@ -70,6 +76,8 @@ class DemandService:
                     found, _ = self.ml.catalog_products(term.keyword, category_id, SEARCH_LIMIT, 0)
                 except NotCachedError:
                     continue
+                except (CallBudgetExceededError, UpstreamRateLimitError):
+                    raise  # cortar el lote: lo ya bajado queda guardado en la caché
                 except AppError as exc:
                     log.info("Término '%s' sin productos: %s", term.keyword, exc.code)
                     continue

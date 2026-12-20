@@ -21,6 +21,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Aviso global: la sesión de la plataforma venció o no existe (lo escucha AuthGate). */
+export const SESSION_EXPIRED_EVENT = 'em:session-expired'
+
 type Params = Record<string, string | number | boolean | null | undefined>
 
 function buildUrl(path: string, params?: Params): string {
@@ -37,7 +40,9 @@ async function request<T>(method: string, path: string, opts: { params?: Params;
   try {
     res = await fetch(buildUrl(path, opts.params), {
       method,
-      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      credentials: 'same-origin',
+      // Cabecera propia: el backend rechaza pedidos sin ella (protección CSRF).
+      headers: { 'X-Requested-With': 'fetch', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     })
   } catch {
@@ -46,6 +51,7 @@ async function request<T>(method: string, path: string, opts: { params?: Params;
   if (res.status === 204) return undefined as T
   const data = await res.json().catch(() => null)
   if (!res.ok) {
+    if (data?.error?.code === 'session_required') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
     if (data?.error) throw new ApiError(res.status, data.error)
     if (res.status === 422) {
       throw new ApiError(422, { code: 'validation', message: 'Parámetros inválidos.', details: data ?? {} })

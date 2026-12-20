@@ -83,6 +83,7 @@ export function HomePage() {
     }
     setProgress(null)
     qc.invalidateQueries({ queryKey: qk.overview })
+    qc.invalidateQueries({ queryKey: qk.usage })
   }
 
   const allBlocked = counts.available === 0 && counts.blocked > 0

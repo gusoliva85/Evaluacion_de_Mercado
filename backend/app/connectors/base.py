@@ -22,6 +22,12 @@ class ResponseCache(Protocol):
     ) -> None: ...
 
 
+class CallBudget(Protocol):
+    """Tope de llamadas reales. `consume` lanza CallBudgetExceededError si no queda cupo."""
+
+    def consume(self, source: str) -> None: ...
+
+
 class TokenProvider(Protocol):
     def get_access_token(self) -> str:
         """Devuelve un access token vigente (renovándolo si hace falta)."""

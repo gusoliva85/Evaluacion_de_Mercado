@@ -58,3 +58,34 @@ class NotCachedError(AppError):
 class UpstreamError(AppError):
     status_code = 502
     code = "upstream_error"
+
+
+class SessionRequiredError(AppError):
+    """Falta iniciar sesión en la plataforma (no confundir con la cuenta de ML)."""
+
+    status_code = 401
+    code = "session_required"
+
+
+class InvalidCredentialsError(AppError):
+    status_code = 401
+    code = "invalid_credentials"
+
+
+class LoginBlockedError(AppError):
+    status_code = 429
+    code = "login_blocked"
+
+
+class ForbiddenRequestError(AppError):
+    """Pedido sin la cabecera propia del frontend (protección CSRF)."""
+
+    status_code = 403
+    code = "forbidden_request"
+
+
+class CallBudgetExceededError(AppError):
+    """Se alcanzó el tope diario de llamadas reales a un marketplace."""
+
+    status_code = 429
+    code = "call_budget_exceeded"

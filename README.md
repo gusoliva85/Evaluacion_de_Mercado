@@ -53,10 +53,13 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 
 Requiere registrar una aplicación en Mercado Libre y completar `backend/.env` (ver `backend/.env.example` y [DOCUMENTACION.md §3](documentacion/DOCUMENTACION.md)).
 
+**Producción:** se publica en Vercel (frontend + API en el mismo dominio, base Postgres en Neon), con acceso privado por usuario y contraseña y un tope diario de llamadas a Mercado Libre. Pasos en [DOCUMENTACION.md §10](documentacion/DOCUMENTACION.md).
+
 ### Estructura
 
 ```
 backend/        API FastAPI: conectores a marketplaces, servicios, BD, migraciones, tests
 frontend/       React + TypeScript + Vite
+vercel.json     publicación en Vercel (servicios, rutas y cabeceras de seguridad)
 documentacion/  arquitectura, documentación, roadmap, investigación
 ```
