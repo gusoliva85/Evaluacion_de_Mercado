@@ -133,11 +133,13 @@ Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tar
 
 ## Fase 3 — Solicitudes de acceso internacionales (👤, en paralelo con 1 y 2)
 
-> Pedirlas temprano: las aprobaciones pueden demorar. Textos en `guia_apis_marketplaces.md`.
+> Pedirlas temprano: las aprobaciones pueden demorar. **Paso a paso de eBay y AliExpress: `ACCESOS_EBAY_ALIEXPRESS.md`** (con planilla de avance). Textos del resto en `guia_apis_marketplaces.md`.
 
+- [x] 🤖 Guía paso a paso para eBay y AliExpress (`ACCESOS_EBAY_ALIEXPRESS.md`) (2026-12-20)
 - [ ] 👤 AliExpress: alta en Portals/Open Platform y solicitud de Affiliate API (búsqueda, detalle, envío a AR)
 - [ ] 👤 Alibaba.com: solicitud buyer-side (Product Search/Detail, Supplier, MOQ, tiered pricing)
 - [ ] 👤 eBay: cuenta Developer + keyset de producción para Browse API
+- [ ] 🤖 eBay: endpoint público de notificaciones de borrado de cuentas (`/api/v1/ebay/account-deletion`, desafío SHA-256 + token): sin esto eBay no activa el keyset de producción
 - [ ] 👤 Temu: solicitud de Research Project (baja prioridad, aprobación incierta)
 - [ ] 👤 Registrar respuesta de cada plataforma (aprobado / rechazado / fecha / alcance) en `DOCUMENTACION.md` §4
 - [ ] 👤 Decidir fuente de tipo de cambio (oficial BCRA, MEP, CCL, tarjeta) para los cálculos
@@ -249,3 +251,4 @@ Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tar
 | 2026-12-20 | Sacada la tarjeta "Foco" de la portada. 5 mockups de frontend con productos reales (0 llamadas a ML; 1 llamada al renovar tendencias vencidas). Hallazgo: 7 de las 20 búsquedas traen productos que no corresponden y hay fichas con datos imposibles. | 👤 Elegir dirección de diseño y responder las 3 decisiones del repaso. |
 | 2026-12-20 | Estilo "Grafito y naranja" aplicado a toda la app y guardado en la skill (`ESTILO.md`). Portada = tablero con vista rápida; ficha nueva; pantalla Comparar; sección Rubros. Backend: `match_warning` (coincidencia dudosa) con tests. Verificado: 46 tests, build, lint, capturas de las 4 pantallas sin errores de consola y **0 llamadas a ML**. | Repaso completo del roadmap y decisiones de próximos pasos. |
 | 2026-12-20 | **Candidatos** (Fase 6.0): tabla `candidates` + migración, API `/candidates` (listar, marcar, editar estado/nota/precio, quitar) con anti-CSRF, pantalla *Candidatos* con filtros por estado, botón ☆ en vista rápida y ficha, precio manual en la ficha y en Comparar, edición optimista. La ficha también se arma con la copia guardada del candidato (0 llamadas). Verificado: 49 tests, build, lint y prueba de punta a punta en el navegador (marcar → estado → precio → nota → ficha → quitar) sin errores de consola y **0 llamadas a ML**. Migración aplicada en Neon (tabla nueva, no toca datos). | 👤 Pedir accesos de AliExpress y eBay; 🤖 calculadora de margen. |
+| 2026-12-20 | Guía `ACCESOS_EBAY_ALIEXPRESS.md`: paso a paso para eBay (Browse API) y AliExpress (Affiliate API), dónde guardar cada clave, textos para formularios, planilla de avance y problemas frecuentes. Hallazgo: eBay deja el keyset de producción desactivado hasta suscribirse a las notificaciones de borrado de cuentas; como vamos a guardar publicaciones, no corresponde la excepción → hace falta un endpoint nuestro. | 👤 Empezar los trámites; 🤖 endpoint de eBay cuando lo pida el usuario. |

@@ -190,13 +190,13 @@ Registrar la respuesta en la bitácora del ROADMAP.
 
 ## 4. Plataformas internacionales — qué solicitar (Fase 3 del roadmap)
 
-Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tardan. Textos de solicitud listos en la guía de APIs.
+Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tardan. **eBay y AliExpress tienen su paso a paso completo en [`ACCESOS_EBAY_ALIEXPRESS.md`](ACCESOS_EBAY_ALIEXPRESS.md).** Textos de solicitud del resto en la guía de APIs.
 
 | Plataforma | Dónde | Costo | Qué pedir | Texto de solicitud |
 |---|---|---|---|---|
 | **AliExpress** | <https://portals.aliexpress.com/> (afiliados) y <https://developers.aliexpress.com/> | Gratis | Affiliate API: product search / product details / categorías / envío a AR | guía §5.5 |
 | **Alibaba.com** | <https://openapi.alibaba.com/> | Gratis (sujeto a aprobación) | Buyer-side: Product Search, Product Detail, Supplier, MOQ, tiered pricing | guía §6.4 |
-| **eBay** | <https://developer.ebay.com/> | Gratis | Buy → Browse API (Application token, client credentials) | — |
+| **eBay** | <https://developer.ebay.com/> | Gratis | Buy → Browse API (Application token, client credentials). Requiere suscribirse a las notificaciones de borrado de cuentas para activar el keyset | `ACCESOS_EBAY_ALIEXPRESS.md` §1.6 |
 | **Temu** | <https://partner-eu.temu.com/> | Gratis, aprobación discrecional | Research API (orientada a investigación, región UE; aprobación incierta) | guía §7.5 |
 | **Amazon** | — | — | No priorizar. Alternativa paga: Keepa API | guía §9 |
 | **Tipo de cambio** | API del BCRA (oficial, gratis) | Gratis | Cotización oficial/mayorista; evaluar fuente para MEP/CCL | — |
