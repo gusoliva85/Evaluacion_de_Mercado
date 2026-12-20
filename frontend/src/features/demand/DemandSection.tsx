@@ -6,6 +6,8 @@ import type { DemandProduct } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { CandidateButton } from '@/components/CandidateButton'
+import { KV } from '@/components/Panel'
+import { formatMoney } from '@/lib/format'
 import { compareStore, useCompare } from '@/lib/compare'
 import { demandSignal, keyAttributes } from '@/lib/product'
 
@@ -178,23 +180,23 @@ function QuickView({ p }: { p: DemandProduct }) {
       <div className="pic">{pic ? <img src={pic} alt={p.product.name} /> : <span className="muted">Sin foto</span>}</div>
       <h3>{p.product.name}</h3>
       {p.match_warning && <div className="warn-line">⚠ {p.match_warning}</div>}
+      <div className="quick-actions">
+        <Link className="btn btn-primary" to={`/catalogo/${p.product.id}`} state={{ item: p }}>Abrir ficha</Link>
+        <button className="btn btn-ghost-dark" onClick={() => (inCompare ? compareStore.remove(p.product.id) : compareStore.add(p))}>
+          {inCompare ? '✓ Comparar' : '+ Comparar'}
+        </button>
+        <CandidateButton className="btn btn-ghost-dark" input={{ product: p.product, term: p.term, term_position: p.term_position, match_warning: p.match_warning }} />
+      </div>
+      <KV dark rows={[
+        { k: 'Búsqueda', v: <>«{p.term}» <small>{p.term_position}.º más buscada</small></> },
+        { k: 'Precio en ML', v: p.product.price ? formatMoney(p.product.price, p.product.currency) : <span className="ph">sin dato</span> },
+        { k: 'Costo importado', v: <span className="ph">falta AliExpress</span> },
+      ]} />
       {attrs.length > 0 && (
         <div className="cells">
           {attrs.map((a) => <div key={a.id}><div className="k">{a.name}</div><div className="v" title={a.value ?? ''}>{a.value}</div></div>)}
         </div>
       )}
-      <div className="foot">
-        Búsqueda: <b>«{p.term}»</b> · puesto {p.term_position}<br />
-        Precio en ML: <b>{p.product.price ? `$ ${Number(p.product.price).toLocaleString('es-AR')}` : '[sin dato]'}</b><br />
-        Costo importado: <b>[falta AliExpress]</b>
-      </div>
-      <div className="row">
-        <Link className="btn btn-primary btn-block" to={`/catalogo/${p.product.id}`} state={{ item: p }}>Abrir ficha</Link>
-        <button className="btn btn-ghost-dark btn-block" onClick={() => (inCompare ? compareStore.remove(p.product.id) : compareStore.add(p))}>
-          {inCompare ? '✓ En comparar' : '+ Comparar'}
-        </button>
-      </div>
-      <CandidateButton className="btn btn-ghost-dark btn-block" input={{ product: p.product, term: p.term, term_position: p.term_position, match_warning: p.match_warning }} />
     </aside>
   )
 }

@@ -46,9 +46,20 @@ Reglas:
 ## Forma y espacio
 
 - **Radios:** 10 px en controles y miniaturas, 14 px en tarjetas y paneles.
+- **Grillas:** 20 px de separación entre paneles, siempre alineados en columnas fijas (nada de `flex-wrap` con anchos distintos para bloques de contenido).
 - **Controles:** 40 px de alto (44 px en el panel oscuro). Botón secundario blanco con borde; principal naranja sólido.
 - **Espaciado** de la escala `--space-*`: 20 px entre bloques, 12 px dentro de grupos.
 - **Movimiento:** corto y sobrio (≤ 360 ms). Se respeta `prefers-reduced-motion`.
+
+## Bloques estándar (obligatorios)
+
+Toda información de detalle se muestra con dos componentes de `components/Panel.tsx`. Nada de tarjetas sueltas con estilos propios.
+
+- **`Panel`** (`.panel`): encabezado fijo (`h2` de 15 px + dato chico gris + acción opcional a la derecha, separado por una línea) y cuerpo con padding de 16/20 px. Variante `tone="dark"` (grafito) **sólo** para el bloque de decisión.
+- **`KV`** (`.kv`): filas etiqueta/valor con línea divisoria. La etiqueta va en gris (44 %) y el valor en peso 500. `cols={2}` reparte en dos columnas (una sola en pantallas chicas). Los datos faltantes van en `.ph`, en gris, y dicen qué falta ("sin dato · cargalo en Candidatos").
+- Subgrupos dentro de un panel: `h3` de 11 px en mayúsculas, subrayado con una línea de 2 px oscura.
+- Las etiquetas son cortas (una línea en la columna lateral de 360 px).
+- Al cambiar de pantalla, el scroll vuelve arriba (`ScrollRestoration` en `Layout`).
 
 ## Patrones de pantalla
 
@@ -56,12 +67,13 @@ Reglas:
    - Arriba, *eyebrow* + título + filtros (segmentado de público, "Ocultar dudosos").
    - Debajo, fila de 4 KPIs.
    - Tabla (`.table-card` + `.table`) con miniatura, nombre, búsqueda que lo trae, público y barra de "señal de demanda".
-   - A la derecha, **vista rápida** en grafito (`.quick`) con foto, 6 atributos clave, datos que faltan y dos acciones: *Abrir ficha* (principal) y *+ Comparar*.
-2. **Ficha de producto**
-   - Migas, galería a la izquierda, título y 3 KPIs (búsqueda, posición, calidad del dato).
-   - Panel grafito **"¿Conviene traerlo?"** con precio ML / afuera / puesto en AR / margen.
-   - Características agrupadas en tablas (`.spec`: Identificación, Medidas y capacidad, Características).
-   - Al final, **"Comparar con similares"**, que incluye un hueco punteado para la oferta internacional.
+   - A la derecha, **vista rápida** en grafito (`.quick`, ~38 % del ancho, mínimo 400 px, fija al hacer scroll y siempre entera en pantalla). Orden fijo: foto grande → nombre (+ aviso de dudoso) → 3 acciones en una fila (*Abrir ficha* principal, *+ Comparar*, *☆ Candidato*) → `KV` oscuro (búsqueda, precio en ML, costo importado) → 6 atributos clave. Bajo 1180 px pasa debajo de la tabla.
+2. **Ficha de producto** (`.pd`), estructura fija:
+   - **Encabezado** (`.pd-head`): migas, *eyebrow* con la marca, título de 28 px y, a la derecha, las acciones *☆ Candidato* y *+ Comparar*. Lo cierra una línea.
+   - **Grilla** (`.pd-grid`): columna principal flexible y columna lateral de 360 px, fija al hacer scroll. Bajo 1100 px queda en una sola columna.
+   - **Columna principal**, en este orden: `Panel` Fotos (miniaturas a la izquierda, foto de 340 px) → `Panel` Características (grupos Identificación / Medidas y capacidad / Características, cada uno en `KV cols={2}`) → `Panel` Descripción (6 líneas + "Ver descripción completa") → `Panel` Similares (filas con miniatura y un hueco punteado para AliExpress).
+   - **Columna lateral**, en este orden: `Panel` oscuro **"¿Conviene traerlo?"** (precio de venta, precio afuera, puesto en AR, margen y estado de candidato) → `Panel` Demanda (barra de señal + búsqueda, puesto, orden, público) → `Panel` Datos del registro (calidad, GTIN, ID, alta; botones *Ver en ML* y *Actualizar (1 llamada)*).
+   - Una ficha nueva o un dato nuevo se ubica en uno de estos paneles; no se agregan bloques sueltos.
 3. **Comparar**
    - Tabla lado a lado (`.compare-table`), máximo 4 productos más una columna reservada para AliExpress.
    - Las diferencias se resaltan en `--rocket-soft`. Opciones: "Resaltar diferencias" y "Ocultar iguales".

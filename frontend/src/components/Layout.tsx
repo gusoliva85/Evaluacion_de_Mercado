@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { authApi, forgetDataExceptSession, mlApi, qk, sessionApi } from '@/api/endpoints'
 import { Icon } from '@/components/Icon'
 import { useCandidates } from '@/lib/candidates'
@@ -98,6 +98,8 @@ export function Layout() {
         {/* key = ruta: cada cambio de página dispara la animación de entrada */}
         <div className="page" key={location.pathname}>
           <Outlet />
+          {/* Cada pantalla nueva arranca arriba; al volver atrás recupera la posición. */}
+          <ScrollRestoration />
         </div>
       </main>
     </div>
