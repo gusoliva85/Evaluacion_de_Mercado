@@ -28,7 +28,7 @@ Reglas:
 | 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
 | 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
 | 6 | Recomendaciones (qué traer, de dónde) | ⚪ Sin empezar |
-| 7 | Operación: login, despliegue, calidad | 🟡 Listo para publicar en Vercel (login, Postgres, tope de llamadas); falta crear el proyecto |
+| 7 | Operación: login, despliegue, calidad | 🟡 **Publicado** en `evaluaciondemercado.vercel.app` (login, Neon compartida con local, tope de llamadas); faltan backups y CI |
 | 8 | Evolución de diseño y UX | ⚪ Continuo |
 
 ---
@@ -45,7 +45,7 @@ Reglas:
 - [x] Frontend: React + TS + Vite + React Router + React Query; tokens de diseño; tema claro/oscuro
 - [x] Frontend: cliente HTTP único con manejo de errores tipado
 - [x] Documentación: arquitectura, documentación operativa, roadmap, skill de flujo de trabajo
-- [-] 🤖 Git inicializado y primer commit; repo remoto público `github.com/gusoliva85/Evaluacion_de_Mercado` con deploy key SSH propia (configurada en `core.sshCommand` del repo). Falta que el usuario agregue la deploy key para hacer el push
+- [x] 🤖 Git inicializado; repo remoto público `github.com/gusoliva85/Evaluacion_de_Mercado` con deploy key SSH propia (configurada en `core.sshCommand` del repo); push funcionando
 - [ ] 🤖 Script único para levantar backend + frontend (`make dev` o similar)
 
 ## Fase 1 — Mercado Libre: acceso y visualización
@@ -53,10 +53,10 @@ Reglas:
 **Objetivo:** ver con datos reales más vendidos, tendencias y precios de Mercado Libre Argentina.
 
 ### 1.1 Acceso (👤 manual)
-- [ ] 👤 Cuenta ML Argentina con datos/identidad validados
-- [-] 👤 Crear aplicación en DevCenter (ver `DOCUMENTACION.md` §3.2): scopes `read` + `offline_access`, PKCE, redirect URI — bloqueado el 2026-12-09 ("no tenés permisos…"); **desbloqueado el 2026-12-16**: el formulario de creación ya está disponible. Falta completarlo
+- [x] 👤 Cuenta ML Argentina con datos/identidad validados
+- [x] 👤 Crear aplicación en DevCenter (ver `DOCUMENTACION.md` §3.2): scopes `read` + `offline_access`, PKCE, redirect URI — bloqueado el 2026-12-09 ("no tenés permisos…"); **desbloqueado el 2026-12-16**; creada y aprobada (ver abajo)
 - [x] 👤 Revisar tipo de cuenta: es cuenta personal titular; se agregó validación biométrica (2026-12-09). Sigue bloqueado. Se decide usar sólo la cuenta propia (no la del socio)
-- [ ] 👤 Enviar solicitud de habilitación al equipo de Open Platform (texto en `DOCUMENTACION.md` §3.6) y registrar respuesta
+- [x] 👤 ~~Enviar solicitud de habilitación al equipo de Open Platform~~ — ya no hizo falta: la app se creó y aprobó por el formulario normal
 - [x] 👤 Formulario enviado: app "Evaluacion Mercado" en estado **En revisión** (2026-12-16)
 - [x] 👤 App aprobada por ML (2026-12-18)
 - [ ] 👤 Revisar "Configuración de seguridad" de la app en DevCenter (puntaje 70/100) y aplicar lo recomendado que corresponda
@@ -77,7 +77,7 @@ Reglas:
 - [x] Detalle de publicación/producto con snapshot de precio
 - [x] Caché por capturas para ahorrar llamadas (ranking 6 h, tendencias 24 h) + botón "Actualizar desde ML"
 - [x] Script de validación única `scripts.ml_probe` (~9 llamadas, guarda respuestas crudas)
-- [-] 👤 Formulario de DevCenter: propósito **Personal** (decisión del usuario: sólo consulta), uso previsto "Consultar métricas e informes", enlace de demo = README del repo público
+- [x] 👤 Formulario de DevCenter: propósito **Personal** (decisión del usuario: sólo consulta), uso previsto "Consultar métricas e informes", enlace de demo = README del repo público
 - [x] Prueba única contra la API real (9 llamadas en total). Resultado en `DOCUMENTACION.md` §3.5
 - [ ] 🤖 Evaluar token de aplicación (flujo *Client Credentials*, habilitado en la app) para recursos públicos sin depender de la cuenta conectada
 - [-] 🤖 **Validar cada endpoint contra la API real**: categorías, tendencias y catálogo OK y el parseo coincide; **más vendidos, `/products/{id}/items` y `/sites/MLA/search` dan 403** (PolicyAgent)
@@ -165,10 +165,12 @@ Reglas:
 - [x] 🤖 Tope diario de llamadas reales a ML (200) + contador visible en el menú (2026-12-19)
 - [x] 🤖 Configuración de Vercel (`vercel.json`, servicios frontend + API, cabeceras de seguridad, CSP) (2026-12-19)
 - [x] 🤖 Página puente: vuelve a producción o a local según el `state` (2026-12-19)
-- [ ] 👤 Crear el proyecto en Vercel y cargar variables (DOCUMENTACION §10.2 A)
-- [ ] 👤 Crear la base Neon desde Vercel y pegar `DATABASE_URL` en `backend/.env` (§10.2 B–C)
-- [ ] 🤖 Copiar la base local a Neon y verificar la URL publicada (§10.2 C–D)
-- [-] 🤖 Despliegue con HTTPS: configuración lista y probada localmente en modo producción con HTTPS; falta el primer deploy real
+- [x] 👤 Crear el proyecto en Vercel y cargar variables (DOCUMENTACION §10.2 A) (2026-12-20)
+- [x] 👤 Crear la base Neon desde Vercel y pegar `DATABASE_URL` en `backend/.env` (§10.2 B–C) (2026-12-20)
+- [x] 🤖 Copiar la base local a Neon y verificar la URL publicada (§10.2 C–D): 55 respuestas, 156 categorías, token, histórico; login y "Lo más pedido" (59 productos) OK con 0 llamadas (2026-12-20)
+- [x] 🤖 Despliegue con HTTPS en Vercel (2026-12-20)
+- [ ] 👤 Cambiar la contraseña de la base Neon (quedó escrita en el chat) y actualizarla en Vercel y en `backend/.env`
+- [ ] 👤 Probar "Conectar con Mercado Libre" desde producción la próxima vez que haga falta reconectar
 - [ ] 🤖 Docker / docker-compose (ya no es necesario para publicar; queda opcional)
 - [ ] 🤖 Backups de la base
 - [ ] 🤖 CI (tests + lint en cada push)
@@ -215,3 +217,4 @@ Reglas:
 | 2026-12-19 | Definido con el usuario: búsquedas→productos (hasta que ML habilite el ranking), divisiones rubro/público/precio, volumen medio (20 general + 5 por rubro), AliExpress primero. Implementado "Lo más pedido": endpoint `/mercadolibre/demand`, portada y rubro. Lista general armada con 14 llamadas reales (59 productos de 20 términos). Lectura posterior: 0 llamadas. 30 tests OK. | Paso 3: sección "Todos los datos". |
 | 2026-12-19 | Preparado para Vercel: login de 2 usuarios, anti-CSRF, cerrado por defecto, Postgres (pg8000) con migraciones automáticas, copia de la base local (0 llamadas), tope diario de 200 llamadas a ML con contador en el menú, CSP/HSTS, puente OAuth con prefijo `p.`. Probado con Postgres 17 real: migraciones, copia idempotente, 4 arranques simultáneos, tope con 60 pedidos concurrentes (pasaron exactamente 25 de 25), y la app compilada por HTTPS en modo producción (login, portada, rubro, cierre de sesión; 0 errores de consola; 0 llamadas a ML). Se detectó y corrigió: `scope` del token > 255 caracteres (pasa a texto), hash con `$` mal interpretado por el shell, `queryClient.clear()` que trababa el login. 43 tests OK. | 👤 Crear proyecto y base en Vercel (DOCUMENTACION §10). |
 | 2026-12-19 | Primer deploy en Vercel dio 500 sin mensaje en `/api/v1/session`: sin `DATABASE_URL` el backend intentaba crear `data/` en el disco de sólo lectura y se caía al importar. Corregido: el arranque ya no depende de ese directorio, `/session` y `/session/login` responden "Falta configurar… DATABASE_URL" (cerrado por defecto) y las migraciones también corren en el primer pedido si la plataforma no ejecuta el lifespan. 45 tests OK. | Conectar Neon en Vercel y redeploy. |
+| 2026-12-20 | **Publicado en Vercel** (`evaluaciondemercado.vercel.app`): variables cargadas, Neon conectada, base local copiada (0 llamadas), local y producción comparten la base. Verificado login de `goliva`, "Lo más pedido" con 59 productos, ML conectado, 0/200 llamadas. Puente OAuth apuntado al dominio real. Tareas viejas de Fase 0/1 marcadas como cumplidas. | Repaso completo del roadmap con el usuario. |
