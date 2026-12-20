@@ -107,7 +107,7 @@ https://gusoliva85.github.io/Evaluacion_de_Mercado/callback.html
 Flujo:
 1. En *Conexión* → **Conectar con Mercado Libre** → iniciás sesión y aceptás.
 2. ML redirige a la página puente con `?code=…&state=…`. La página (HTML estático, sin servidor) borra el código de la barra de direcciones y te reenvía a la pantalla *Conexión*:
-   - si el `state` empieza con `p.` (lo genera el backend publicado) → `https://evaluacion-de-mercado.vercel.app/conexion`;
+   - si el `state` empieza con `p.` (lo genera el backend publicado) → `https://evaluaciondemercado.vercel.app/conexion`;
    - si no → `http://localhost:5173/conexion`.
 3. La pantalla *Conexión* completa el canje sola. Si el frontend no estaba corriendo, la página puente muestra la URL para copiarla y pegarla en *Conexión*.
 
@@ -345,7 +345,7 @@ Arquitectura: un proyecto de Vercel con dos *servicios* (`vercel.json`): el fron
 8. Reiniciar el backend local. **Desde ahora local y producción usan la misma base**: mismos datos, misma conexión con ML y mismo tope diario. Es a propósito: el refresh token de ML es de un solo uso; con dos bases, la primera que lo renueve dejaría a la otra desconectada.
 
 **D. Probar**
-9. Abrir `https://<proyecto>.vercel.app`, ingresar con el usuario. Si el dominio no es `evaluacion-de-mercado.vercel.app`, actualizar `PRODUCTION` en `callback.html` (rama `gh-pages`) para que "Conectar con Mercado Libre" vuelva a producción.
+9. Abrir `https://<proyecto>.vercel.app`, ingresar con el usuario. Si el dominio no es `evaluaciondemercado.vercel.app`, actualizar `PRODUCTION` en `callback.html` (rama `gh-pages`) para que "Conectar con Mercado Libre" vuelva a producción.
 
 ### 10.3 Operación
 - Cada `git push` a `main` publica solo. Las *Preview* (otras ramas) no tienen variables → quedan cerradas.
