@@ -17,15 +17,17 @@
   <h1>Evaluación de Mercado</h1>
   <p id="msg">Volviendo a la aplicación…</p>
   <div id="fallback" hidden>
-    <p>Si la aplicación no se abrió (¿está corriendo <code>npm run dev</code>?), copiá esta URL y pegala en la pantalla <b>Conexión</b>:</p>
+    <p>Si la aplicación no se abrió (en local: ¿está corriendo <code>npm run dev</code>?), copiá esta URL y pegala en la pantalla <b>Conexión</b>:</p>
     <textarea id="url" readonly></textarea>
     <p><button id="copy">Copiar</button> <span class="muted">El código vence en pocos minutos y se puede usar una sola vez.</span></p>
   </div>
   <script>
-    // Página puente del OAuth de Mercado Libre: reenvía code + state a la app local.
-    // No guarda ni envía datos a ningún otro lado.
+    // Página puente del OAuth de Mercado Libre: reenvía code + state a la app.
+    // El backend publicado marca su `state` con el prefijo "p." → se vuelve a producción;
+    // si no, a la app local. No guarda ni envía datos a ningún otro lado.
     (function () {
-      var APP = 'http://localhost:5173/conexion';
+      var LOCAL = 'http://localhost:5173/conexion';
+      var PRODUCTION = 'https://evaluacion-de-mercado.vercel.app/conexion';
       var q = new URLSearchParams(location.search);
       var code = q.get('code'), state = q.get('state'), error = q.get('error');
       var full = location.href;
@@ -38,6 +40,7 @@
         document.getElementById('msg').textContent = 'Esta página sólo se usa al conectar la cuenta de Mercado Libre.';
         return;
       }
+      var APP = state.indexOf('p.') === 0 ? PRODUCTION : LOCAL;
       document.getElementById('url').value = full;
       document.getElementById('fallback').hidden = false;
       document.getElementById('copy').onclick = function () { navigator.clipboard.writeText(full); };
