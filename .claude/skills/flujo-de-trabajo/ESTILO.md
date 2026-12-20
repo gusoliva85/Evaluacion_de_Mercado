@@ -58,7 +58,7 @@ Toda información de detalle se muestra con dos componentes de `components/Panel
 - **`Panel`** (`.panel`): encabezado fijo (`h2` de 15 px + dato chico gris + acción opcional a la derecha, separado por una línea) y cuerpo con padding de 16/20 px. Variante `tone="dark"` (grafito) **sólo** para el bloque de decisión.
 - **`KV`** (`.kv`): filas etiqueta/valor con línea divisoria. La etiqueta va en gris (44 %) y el valor en peso 500. `cols={2}` reparte en dos columnas (una sola en pantallas chicas). Los datos faltantes van en `.ph`, en gris, y dicen qué falta ("sin dato · cargalo en Candidatos").
 - Subgrupos dentro de un panel: `h3` de 11 px en mayúsculas, subrayado con una línea de 2 px oscura.
-- Las etiquetas son cortas (una línea en la columna lateral de 360 px).
+- Las etiquetas son cortas (una línea en la columna lateral de 300 px de la ficha).
 - Al cambiar de pantalla, el scroll vuelve arriba (`ScrollRestoration` en `Layout`).
 
 ## Patrones de pantalla
@@ -68,12 +68,20 @@ Toda información de detalle se muestra con dos componentes de `components/Panel
    - Debajo, fila de 4 KPIs.
    - Tabla (`.table-card` + `.table`) con miniatura, nombre, búsqueda que lo trae, público y barra de "señal de demanda".
    - A la derecha, **vista rápida** en grafito (`.quick`, ~38 % del ancho, mínimo 400 px, fija al hacer scroll y siempre entera en pantalla). Orden fijo: foto grande → nombre (+ aviso de dudoso) → 3 acciones en una fila (*Abrir ficha* principal, *+ Comparar*, *☆ Candidato*) → `KV` oscuro (búsqueda, precio en ML, costo importado) → 6 atributos clave. Bajo 1180 px pasa debajo de la tabla.
-2. **Ficha de producto** (`.pd`), estructura fija:
-   - **Encabezado** (`.pd-head`): migas, *eyebrow* con la marca, título de 28 px y, a la derecha, las acciones *☆ Candidato* y *+ Comparar*. Lo cierra una línea.
-   - **Grilla** (`.pd-grid`): columna principal flexible y columna lateral de 360 px, fija al hacer scroll. Bajo 1100 px queda en una sola columna.
-   - **Columna principal**, en este orden: `Panel` Fotos (miniaturas a la izquierda, foto de 340 px) → `Panel` Características (grupos Identificación / Medidas y capacidad / Características, cada uno en `KV cols={2}`) → `Panel` Descripción (6 líneas + "Ver descripción completa") → `Panel` Similares (filas con miniatura y un hueco punteado para AliExpress).
-   - **Columna lateral**, en este orden: `Panel` oscuro **"¿Conviene traerlo?"** (precio de venta, precio afuera, puesto en AR, margen y estado de candidato) → `Panel` Demanda (barra de señal + búsqueda, puesto, orden, público) → `Panel` Datos del registro (calidad, GTIN, ID, alta; botones *Ver en ML* y *Actualizar (1 llamada)*).
-   - Una ficha nueva o un dato nuevo se ubica en uno de estos paneles; no se agregan bloques sueltos.
+2. **Ficha de producto** (`.pd`): **distribución de Mercado Libre** adaptada a nuestro estilo (elegida entre 3 mockups el 2026-12-20, "propuesta C"). Estructura fija:
+   - **Migas** (`.crumbs`): "Volver a Lo más pedido | tipo de producto". No hay encabezado aparte: el título va dentro del bloque principal, como en ML.
+   - **Grilla** (`.pd-grid`, áreas `hero`/`tabs`/`side`): columna principal flexible + **columna lateral de 300 px** fija al hacer scroll, que ocupa el alto de las dos filas.
+   - **Bloque principal** (`.pd-hero`, tarjeta blanca, 2 columnas iguales):
+     - Izquierda: galería con **miniaturas verticales** de 50 px (la elegida con borde naranja de 2 px; cambia al pasar el mouse) y foto de 440 px de alto, sin marco.
+     - Derecha (`.pd-info`), en este orden: línea chica "Catálogo ML · Calidad X" + *Ver en ML ↗* → **cartel naranja** `.pd-badge` "N.º MÁS BUSCADO en «término»" (el equivalente de "MÁS VENDIDO"; sólo si viene de lo más pedido) → título de 21 px → aviso de dudoso → "Marca · Modelo" → **precio** grande de 32 px en peso 300 (si falta: "$ —" + "cargalo en Candidatos") → "Color: X" → **"Lo que tenés que saber de este producto"** con tildes naranjas (los `main_features` de ML; si no hay, `knowHighlights()`: medidas en una línea + atributos clave sin repetir) → enlace *Ver características*, que abre la pestaña y baja hasta ella.
+   - **Pestañas** (`.pd-tabs`, debajo del bloque principal): **Características (N)** · **Descripción** · **Datos del registro**. Pestaña activa con subrayado naranja de 3 px; se recorren con las flechas del teclado.
+     - Características: los grupos de `groupAttributes()` en **2 columnas** (CSS `columns`), cada uno con título de 15 px y tabla `.pd-spec` con filas alternadas en `--stone-50` (etiqueta en negrita a la izquierda, valor a la derecha), como las tablas de ML.
+     - Datos del registro: `KV` con calidad, GTIN, ID y fecha de alta.
+   - **Columna lateral** (`.pd-side`), en el lugar de la caja de compra de ML:
+     1. **Caja "¿Conviene traerlo?"** en grafito (`.pd-decide`): demanda (puesto + barra naranja + término, orden, público y "no son ventas") → cifras en celdas `--jet-700` (precio de venta, precio afuera, puesto en AR, margen; lo que falta en gris) → "Falta AliExpress…" → estado de candidato → botón principal **Agregar a candidatos** (donde ML pone "Comprar ahora") → **+ Comparar** (donde ML pone "Agregar al carrito") → enlace *Actualizar datos (1 llamada)*.
+     2. **Similares** (`.pd-similar`): tarjetas con foto de 130 px, nombre y "«término» · N.º resultado" (máx. 3) → hueco punteado para AliExpress → *Ver comparación (n) →*.
+   - **Bajo 1100 px**: una columna en el orden bloque principal → decisión → pestañas → similares (en grilla). **Bajo 760 px**: el bloque principal también pasa a una columna (foto de 300 px).
+   - Un dato nuevo va en uno de estos lugares (cifra de la caja de decisión, punto de "Lo que tenés que saber", fila de una pestaña); no se agregan bloques sueltos.
 3. **Comparar**
    - Tabla lado a lado (`.compare-table`), máximo 4 productos más una columna reservada para AliExpress.
    - Las diferencias se resaltan en `--rocket-soft`. Opciones: "Resaltar diferencias" y "Ocultar iguales".

@@ -2,7 +2,11 @@ import type { CandidateInput } from '@/api/types'
 import { useCandidateActions, useCandidateOf } from '@/lib/candidates'
 
 /** Marca / desmarca un producto como candidato a importar. */
-export function CandidateButton({ input, className = 'btn' }: { input: CandidateInput; className?: string }) {
+export function CandidateButton({ input, className = 'btn', labels = { off: '☆ Candidato', on: '★ Candidato' } }: {
+  input: CandidateInput
+  className?: string
+  labels?: { off: string; on: string }
+}) {
   const current = useCandidateOf(input.product.id)
   const { add, remove } = useCandidateActions()
   const busy = add.isPending || remove.isPending
@@ -20,7 +24,7 @@ export function CandidateButton({ input, className = 'btn' }: { input: Candidate
       aria-pressed={Boolean(current)}
       title={current ? 'Quitar de candidatos (se pierden estado y notas)' : 'Guardar como candidato a importar'}
     >
-      {current ? '★ Candidato' : '☆ Candidato'}
+      {current ? labels.on : labels.off}
     </button>
   )
 }

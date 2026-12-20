@@ -1,19 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { type ReactNode, useId, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
 import type { CatalogProduct, DemandProduct } from '@/api/types'
 import { CandidateButton } from '@/components/CandidateButton'
 import { ErrorBox, Spinner } from '@/components/feedback'
-import { KV, Panel } from '@/components/Panel'
+import { KV } from '@/components/Panel'
 import { STATUS_LABEL, useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare } from '@/lib/compare'
 import { formatDate, formatMoney } from '@/lib/format'
-import { demandSignal, gtinOf, groupAttributes, visibleAttributes } from '@/lib/product'
+import { demandSignal, gtinOf, groupAttributes, knowHighlights, visibleAttributes } from '@/lib/product'
 
-/** Ficha de producto. Estructura fija (ver ESTILO.md › Ficha):
- *  encabezado · columna principal (fotos, características, descripción, similares)
- *  · columna lateral fija (decisión, demanda, datos del registro).
+/** Ficha de producto con la distribución de Mercado Libre (ver ESTILO.md › Ficha):
+ *  migas · bloque principal (fotos | datos y "lo que tenés que saber") · pestañas
+ *  (Características / Descripción / Datos del registro) · columna lateral fija
+ *  (caja "¿Conviene traerlo?" en grafito + similares).
  *  Si se llega desde "Lo más pedido" o Candidatos usa esos datos (0 llamadas). */
 export function ProductPage() {
   const { id = '' } = useParams()
@@ -40,6 +41,8 @@ export function ProductPage() {
     onSettled: () => qc.invalidateQueries({ queryKey: qk.usage }),
   })
   const compare = useCompare()
+  const tabsRef = useRef<HTMLElement>(null)
+  const [tab, setTab] = useState<Tab>('specs')
   const p = product.data
 
   if (!p) {
@@ -56,136 +59,243 @@ export function ProductPage() {
     inCompare ? compareStore.remove(p.id) : compareStore.add({ product: p, term: item?.term, term_position: item?.term_position, match_warning: item?.match_warning })
   const similar = (demand.data?.products ?? [])
     .filter((x) => x.product.id !== p.id && (x.term === item?.term || (p.domain_id && x.product.domain_id === p.domain_id)))
-    .slice(0, 4)
+    .slice(0, 3)
   const gtin = gtinOf(p)
   const attrs = visibleAttributes(p)
   const groups = groupAttributes(p)
   const domain = p.domain_id?.replace(/^MLA-/, '').replace(/_/g, ' ').toLowerCase()
   const total = demand.data?.terms_total ?? 20
   const quality = attrs.length >= 15 ? 'Completa' : attrs.length >= 8 ? 'Aceptable' : 'Pobre'
+  const color = p.attributes.find((a) => a.id === 'COLOR')?.value ?? p.attributes.find((a) => a.id === 'MAIN_COLOR')?.value
+  // "Lo que tenés que saber": los puntos de ML si los informa; si no, los atributos clave.
+  const highlights = p.main_features.length > 0
+    ? p.main_features.slice(0, 6)
+    : knowHighlights(p, 6)
+  const candidateInput = { product: p, term: item?.term, term_position: item?.term_position, match_warning: item?.match_warning }
 
   // Precio de venta: el de ML si lo informa; si no, el cargado a mano en Candidatos.
   const sale = p.price
-    ? { value: formatMoney(p.price, p.currency), note: 'Mercado Libre' }
+    ? { value: formatMoney(p.price, p.currency), note: 'precio en Mercado Libre' }
     : candidate?.sale_price
-      ? { value: formatMoney(candidate.sale_price, candidate.sale_currency), note: `manual · ${candidate.updated_by}` }
+      ? { value: formatMoney(candidate.sale_price, candidate.sale_currency), note: `cargado a mano · ${candidate.updated_by}` }
       : null
+
+  const openSpecs = () => {
+    setTab('specs')
+    tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="pd">
-      {/* 1 · Encabezado: ubicación, nombre y acciones. Igual en todas las fichas. */}
-      <header className="pd-head">
-        <div className="crumbs"><Link to="/">Lo más pedido</Link> › <span className="cap">{domain ?? 'producto'}</span></div>
-        <div className="pd-title">
-          <div>
-            <div className="eyebrow">{[p.brand, 'Catálogo Mercado Libre'].filter(Boolean).join(' · ')}</div>
-            <h1>{p.name}</h1>
-            {item?.match_warning && <div className="warn-line">⚠ Coincidencia dudosa: {item.match_warning}</div>}
-          </div>
-          <div className="row pd-actions">
-            <CandidateButton input={{ product: p, term: item?.term, term_position: item?.term_position, match_warning: item?.match_warning }} />
-            <button className={`btn${inCompare ? ' is-on' : ' btn-primary'}`} onClick={toggleCompare}>{inCompare ? '✓ En comparar' : '+ Comparar'}</button>
-          </div>
-        </div>
-        <ErrorBox error={refresh.error} />
-      </header>
+      <div className="crumbs"><Link to="/">Volver a Lo más pedido</Link> <span className="sep">|</span> <span className="cap">{domain ?? 'producto'}</span></div>
 
       <div className="pd-grid">
-        {/* 2 · Columna principal: qué es el producto. */}
-        <div className="pd-main">
-          <Panel title="Fotos" meta={`${p.pictures.length} ${p.pictures.length === 1 ? 'foto' : 'fotos'}`}>
-            <Gallery pictures={p.pictures} name={p.name} />
-          </Panel>
+        {/* 1 · Bloque principal: fotos | datos (como la ficha de ML). */}
+        <section className="pd-hero" aria-label="Producto">
+          <Gallery pictures={p.pictures} name={p.name} />
 
-          <Panel title="Características" meta={`${attrs.length} atributos`}>
-            {groups.length === 0 && <div className="muted">Mercado Libre no informa características para este producto.</div>}
-            {groups.map((g) => (
-              <section key={g.title} className="pd-group">
-                <h3>{g.title}</h3>
-                <KV cols={2} rows={g.items.map((a) => ({ k: a.name, v: a.value }))} />
-              </section>
-            ))}
-          </Panel>
-
-          {(p.short_description || p.main_features.length > 0) && (
-            <Panel title="Descripción" meta="texto de la ficha de ML">
-              {p.main_features.length > 0 && <ul className="pd-features">{p.main_features.map((f) => <li key={f}>{f}</li>)}</ul>}
-              {p.short_description && <Description text={p.short_description} />}
-            </Panel>
-          )}
-
-          <Panel title="Similares" meta={item ? 'misma búsqueda o tipo de producto' : 'del mismo tipo de producto'}
-            action={<Link to="/comparar" className="panel-link">Ver comparación ({compare.length}) →</Link>}>
-            <div className="pd-similar">
-              {similar.map((s) => <SimilarRow key={s.product.id} s={s} />)}
-              {similar.length === 0 && <div className="muted small">No hay otros productos parecidos en lo más pedido.</div>}
-              <div className="pd-similar-ph">Mismo modelo en AliExpress · pendiente de acceso</div>
+          <div className="pd-info">
+            <div className="pd-info-top">
+              <span>Catálogo ML · Calidad <b className={`q q-${quality.toLowerCase()}`}>{quality}</b></span>
+              {p.permalink && <a href={p.permalink} target="_blank" rel="noreferrer">Ver en ML ↗</a>}
             </div>
-          </Panel>
-        </div>
+            {item && <span className="pd-badge">{item.term_position}.º MÁS BUSCADO en «{item.term}»</span>}
+            <h1>{p.name}</h1>
+            {item?.match_warning && <div className="warn-line">⚠ Coincidencia dudosa: {item.match_warning}</div>}
+            {(p.brand || p.model) && (
+              <div className="pd-brand">
+                {p.brand && <>Marca: <b>{p.brand}</b></>}
+                {p.brand && p.model && ' · '}
+                {p.model && <>Modelo: {p.model}</>}
+              </div>
+            )}
 
-        {/* 3 · Columna lateral: decisión y datos duros. Fija al hacer scroll. */}
-        <aside className="pd-side">
-          <Panel tone="dark" title="¿Conviene traerlo?" meta="falta AliExpress y costos">
-            <KV dark rows={[
-              { k: 'Precio de venta', v: sale ? <>{sale.value}<small>{sale.note}</small></> : <span className="ph">sin dato · cargalo en Candidatos</span> },
-              { k: 'Precio afuera', v: <span className="ph">USD —</span> },
-              { k: 'Puesto en AR', v: <span className="ph">ARS —</span> },
-              { k: 'Margen', v: <span className="ph acc">— %</span> },
-            ]} />
-            {candidate && <div className="pd-cand">Candidato · <b>{STATUS_LABEL[candidate.status]}</b>{candidate.note && <> · {candidate.note}</>}</div>}
-          </Panel>
+            <div className="pd-price">
+              {sale ? (
+                <>
+                  <span className="pd-price-value">{sale.value}</span>
+                  <span className="pd-price-note">{sale.note}</span>
+                </>
+              ) : (
+                <>
+                  <span className="pd-price-value ph">$ —</span>
+                  <span className="pd-price-note">ML no informa precio · <Link to="/candidatos">cargalo en Candidatos</Link></span>
+                </>
+              )}
+            </div>
 
-          <Panel title="Demanda" meta="por búsquedas, no ventas">
-            {item ? (
-              <>
-                <div className="pd-signal">
-                  <div className="signal"><div style={{ width: `${demandSignal(item.term_position, total)}%` }} /></div>
-                  <span>{item.term_position}.º de {total}</span>
-                </div>
+            {color && <div className="pd-color"><span>Color:</span> <b>{color}</b></div>}
+
+            {highlights.length > 0 && (
+              <div className="pd-know">
+                <h2>Lo que tenés que saber de este producto</h2>
+                <ul>
+                  {highlights.map((h) => (
+                    <li key={h}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 12l5 5 9-10" /></svg>
+                      {h}
+                    </li>
+                  ))}
+                </ul>
+                <button className="link-btn panel-link" onClick={openSpecs}>Ver características</button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 2 · Pestañas: características, descripción y datos del registro. */}
+        <section className="pd-tabs" ref={tabsRef} aria-label="Detalle">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: 'specs', label: `Características (${attrs.length})` },
+              { id: 'desc', label: 'Descripción' },
+              { id: 'record', label: 'Datos del registro' },
+            ]}
+          >
+            {tab === 'specs' && (
+              groups.length === 0
+                ? <p className="muted">Mercado Libre no informa características para este producto.</p>
+                : (
+                  <div className="pd-spec-groups">
+                    {groups.map((g) => (
+                      <section key={g.title} className="pd-spec-group">
+                        <h3>{g.title}</h3>
+                        <table className="pd-spec">
+                          <tbody>
+                            {g.items.map((a) => (
+                              <tr key={a.id}><th scope="row">{a.name}</th><td>{a.value}</td></tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </section>
+                    ))}
+                  </div>
+                )
+            )}
+            {tab === 'desc' && (
+              p.short_description || p.main_features.length > 0 ? (
+                <>
+                  {p.main_features.length > 0 && <ul className="pd-features">{p.main_features.map((f) => <li key={f}>{f}</li>)}</ul>}
+                  {p.short_description && <Description text={p.short_description} />}
+                </>
+              ) : <p className="muted">Mercado Libre no informa descripción para este producto de catálogo.</p>
+            )}
+            {tab === 'record' && (
+              <div className="pd-record">
                 <KV rows={[
-                  { k: 'Búsqueda', v: `«${item.term}»` },
-                  { k: 'Puesto', v: `${item.term_position}.º más buscada` },
-                  { k: 'En la búsqueda', v: `${item.rank_in_term}.º resultado` },
-                  { k: 'Público', v: item.audience },
+                  { k: 'Calidad de la ficha', v: <span className={`q q-${quality.toLowerCase()}`}>{quality} · {attrs.length} atributos</span> },
+                  { k: 'GTIN', v: gtin ? <code>{gtin}</code> : <span className="ph">sin GTIN</span> },
+                  { k: 'ID de ML', v: <code>{p.id}</code> },
+                  { k: 'Alta en ML', v: p.date_created ? formatDate(p.date_created) : '—' },
                 ]} />
-              </>
-            ) : <div className="muted small">No está entre lo más pedido de hoy.</div>}
-          </Panel>
+              </div>
+            )}
+          </Tabs>
+        </section>
 
-          <Panel title="Datos del registro">
-            <KV rows={[
-              { k: 'Calidad', v: <span className={`q q-${quality.toLowerCase()}`}>{quality} · {attrs.length}</span> },
-              { k: 'GTIN', v: gtin ? <code>{gtin}</code> : <span className="ph">sin GTIN</span> },
-              { k: 'ID de ML', v: <code>{p.id}</code> },
-              { k: 'Alta en ML', v: p.date_created ? formatDate(p.date_created) : '—' },
-            ]} />
-            <div className="pd-side-actions">
-              {p.permalink && <a className="btn btn-sm" href={p.permalink} target="_blank" rel="noreferrer">Ver en ML ↗</a>}
-              <button className="btn btn-sm" onClick={() => refresh.mutate()} disabled={refresh.isPending} title="Gasta 1 llamada a Mercado Libre">
-                {refresh.isPending ? 'Actualizando…' : 'Actualizar (1 llamada)'}
-              </button>
+        {/* 3 · Columna lateral (en el lugar de la caja de compra de ML). Fija al hacer scroll. */}
+        <aside className="pd-side">
+          <section className="pd-decide" aria-labelledby="pd-decide-title">
+            <h2 id="pd-decide-title">¿Conviene traerlo?</h2>
+
+            <div className="pd-demand">
+              {item ? (
+                <>
+                  <div className="pd-demand-head"><span>Demanda</span><b>{item.term_position}.º de {total}</b></div>
+                  <div className={`signal signal-dark${item.match_warning ? ' dim' : ''}`}><div style={{ width: `${demandSignal(item.term_position, total)}%` }} /></div>
+                  <span className="pd-demand-note">«{item.term}» · {item.rank_in_term}.º resultado · público {item.audience}</span>
+                  <span className="pd-demand-note">según lo más buscado · no son ventas</span>
+                </>
+              ) : <span className="pd-demand-note">No está entre lo más pedido de hoy.</span>}
             </div>
-          </Panel>
+
+            <dl className="pd-figures">
+              <div><dt>Precio de venta</dt><dd className={sale ? '' : 'ph'}>{sale ? sale.value : 'sin dato'}</dd></div>
+              <div><dt>Precio afuera</dt><dd className="ph">USD —</dd></div>
+              <div><dt>Puesto en AR</dt><dd className="ph">ARS —</dd></div>
+              <div><dt>Margen</dt><dd className="acc">— %</dd></div>
+            </dl>
+            <span className="pd-demand-note">Falta AliExpress y costos de importación.</span>
+            {candidate && <div className="pd-cand">Candidato · <b>{STATUS_LABEL[candidate.status]}</b>{candidate.note && <> · {candidate.note}</>}</div>}
+
+            <CandidateButton className="btn btn-primary btn-block" input={candidateInput} labels={{ off: 'Agregar a candidatos', on: '★ En candidatos' }} />
+            <button className={`btn btn-ghost-dark btn-block${inCompare ? ' is-on' : ''}`} onClick={toggleCompare}>{inCompare ? '✓ En comparar' : '+ Comparar'}</button>
+            <button className="link-btn pd-refresh" onClick={() => refresh.mutate()} disabled={refresh.isPending} title="Gasta 1 llamada a Mercado Libre">
+              {refresh.isPending ? 'Actualizando…' : 'Actualizar datos (1 llamada)'}
+            </button>
+            <ErrorBox error={refresh.error} />
+          </section>
+
+          <section className="pd-similar" aria-labelledby="pd-similar-title">
+            <h2 id="pd-similar-title">Similares</h2>
+            {similar.map((s) => <SimilarCard key={s.product.id} s={s} />)}
+            {similar.length === 0 && <div className="muted small">No hay otros productos parecidos en lo más pedido.</div>}
+            <div className="pd-similar-ph">Mismo modelo en AliExpress · pendiente de acceso</div>
+            <Link to="/comparar" className="panel-link">Ver comparación ({compare.length}) →</Link>
+          </section>
         </aside>
       </div>
     </div>
   )
 }
 
+type Tab = 'specs' | 'desc' | 'record'
+
+/** Pestañas accesibles (flechas izquierda/derecha para moverse). */
+function Tabs({ value, onChange, items, children }: {
+  value: Tab
+  onChange: (t: Tab) => void
+  items: { id: Tab; label: string }[]
+  children: ReactNode
+}) {
+  const uid = useId()
+  const move = (dir: number) => {
+    const i = items.findIndex((t) => t.id === value)
+    const next = items[(i + dir + items.length) % items.length]
+    onChange(next.id)
+    document.getElementById(`${uid}-${next.id}`)?.focus()
+  }
+  return (
+    <>
+      <div role="tablist" className="pd-tablist" onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') move(1)
+        if (e.key === 'ArrowLeft') move(-1)
+      }}>
+        {items.map((t) => (
+          <button
+            key={t.id}
+            id={`${uid}-${t.id}`}
+            role="tab"
+            aria-selected={t.id === value}
+            aria-controls={`${uid}-panel`}
+            tabIndex={t.id === value ? 0 : -1}
+            className={t.id === value ? 'sel' : ''}
+            onClick={() => onChange(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-${value}`} className="pd-tabpanel">{children}</div>
+    </>
+  )
+}
+
 function Gallery({ pictures, name }: { pictures: string[]; name: string }) {
   const [sel, setSel] = useState(0)
-  if (pictures.length === 0) return <div className="pd-pic muted">Sin fotos</div>
+  if (pictures.length === 0) return <div className="pd-gallery"><div className="pd-pic muted">Sin fotos</div></div>
   return (
     <div className="pd-gallery">
-      <div className="pd-pic"><img src={pictures[sel] ?? pictures[0]} alt={name} /></div>
       {pictures.length > 1 && (
         <div className="pd-thumbs">
           {pictures.slice(0, 8).map((u, i) => (
-            <button key={u} className={i === sel ? 'sel' : ''} onClick={() => setSel(i)} aria-label={`Foto ${i + 1}`}><img src={u} alt="" /></button>
+            <button key={u} className={i === sel ? 'sel' : ''} onClick={() => setSel(i)} onMouseEnter={() => setSel(i)} aria-label={`Foto ${i + 1}`}><img src={u} alt="" /></button>
           ))}
         </div>
       )}
+      <div className="pd-pic"><img src={pictures[sel] ?? pictures[0]} alt={name} /></div>
     </div>
   )
 }
@@ -201,13 +311,13 @@ function Description({ text }: { text: string }) {
   )
 }
 
-function SimilarRow({ s }: { s: DemandProduct }) {
+function SimilarCard({ s }: { s: DemandProduct }) {
   const p: CatalogProduct = s.product
   return (
-    <Link className="pd-similar-row" to={`/catalogo/${p.id}`} state={{ item: s }}>
-      {p.pictures[0] ? <img src={p.pictures[0]} alt="" /> : <div className="thumb" />}
+    <Link className="pd-similar-card" to={`/catalogo/${p.id}`} state={{ item: s }}>
+      <span className="pic">{p.pictures[0] ? <img src={p.pictures[0]} alt="" /> : <span className="muted small">Sin foto</span>}</span>
       <span className="prod-name">{p.name}</span>
-      <span className="muted small">«{s.term}» · {s.term_position}.º</span>
+      <span className="muted small">«{s.term}» · {s.rank_in_term}.º resultado</span>
     </Link>
   )
 }
