@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { http } from './client'
 import type {
-  AuthStatus, AuthorizeResponse, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
+  AuthStatus, AuthorizeResponse, Candidate, CandidateInput, CandidatePatch, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
   CategoryDetail, Demand, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
 
@@ -45,6 +45,14 @@ export const mlApi = {
   snapshots: (categoryId?: string) => http.get<SnapshotSummary[]>('/mercadolibre/snapshots', { category_id: categoryId }),
 }
 
+/** Candidatos a importar: datos propios, nunca llaman a Mercado Libre. */
+export const candidatesApi = {
+  list: () => http.get<Candidate[]>('/candidates'),
+  add: (data: CandidateInput) => http.post<Candidate>('/candidates', data),
+  update: (id: number, data: CandidatePatch) => http.patch<Candidate>(`/candidates/${id}`, data),
+  remove: (id: number) => http.delete<void>(`/candidates/${id}`),
+}
+
 /** Claves de cache de React Query centralizadas (evita strings sueltos). */
 export const dataApi = {
   responses: (path?: string) => http.get<RawResponseSummary[]>('/data/responses', { path }),
@@ -59,6 +67,7 @@ export const forgetDataExceptSession = (qc: QueryClient) =>
 export const qk = {
   overview: ['ml', 'overview'] as const,
   session: ['session'] as const,
+  candidates: ['candidates'] as const,
   usage: ['ml', 'usage'] as const,
   demand: (categoryId: string | null) => ['ml', 'demand', categoryId ?? 'general'] as const,
   catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,

@@ -207,6 +207,7 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 |---|---|---|
 | **Lo más pedido** (portada) | **Productos más pedidos en Argentina**: los 20 términos más buscados, con 3 productos de catálogo por término (sin repetir), filtrables por público (Hombre, Mujer, Niños, Bebés, Unisex, General) y agrupados por rango de precio cuando ML informe precios. Cada producto indica la búsqueda que lo trajo. Botón "Armar lista" (≈1 llamada por término faltante, con confirmación). Debajo, resumen por rubro: ranking de más vendidos (cuando ML lo habilite), lo más buscado general y por rubro, publicaciones por rubro. **Lee sólo datos guardados: 0 llamadas.** Botón "Descargar" por rubro (~3 llamadas, una vez) o para todos los pendientes (con confirmación y 1 llamada por segundo) | `/mercadolibre/overview` |
 | **Rubro** (`/rubros/{id}`) | Productos más pedidos del rubro (top 5 términos → productos; se completa solo al abrir, ≤ 5 llamadas la primera vez), ranking completo del rubro, 50 términos más buscados, subrubros con barras de publicaciones | `/highlights`, `/trends`, `/categories/{id}` |
+| **Candidatos** | Lista compartida de productos a evaluar: estado (me interesa / comparando / traer / descartado), precio de venta (de ML o cargado a mano en ARS), nota, quién lo editó y cuándo. Se marcan con **☆ Candidato** en la vista rápida o la ficha. **0 llamadas** | base propia |
 | **Lo más buscado** | 50 términos más buscados, generales o por categoría. Clic → catálogo | `/trends` ✅ |
 | **Catálogo** | Fichas de producto: fotos, marca, modelo, atributos, características. Ficha completa al hacer clic | `/products/search`, `/products/{id}` ✅ |
 | **Categorías** | Árbol navegable con cantidad de publicaciones por categoría y subcategoría (barras) | `/sites/MLA/categories`, `/categories/{id}` ✅ |
@@ -250,6 +251,10 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/snapshots?category_id=` | Capturas guardadas |
 | GET | `/mercadolibre/catalog/search?q=&category_id=&limit=20&offset=&refresh=` | Productos de catálogo |
 | GET | `/mercadolibre/catalog/products/{id}?refresh=` | Ficha completa de producto |
+| GET | `/candidates` | Candidatos de ambos usuarios. No llama a ML |
+| POST | `/candidates` | Body `{"product": CatalogProduct, "term", "term_position", "match_warning"}`. Marca (o actualiza la ficha si ya estaba, conservando estado y nota) |
+| PATCH | `/candidates/{id}` | Body con `status`, `note`, `sale_price` (ARS, manual) o `clear_sale_price: true` |
+| DELETE | `/candidates/{id}` | Quita el candidato (404 `not_found` si no existe) |
 | GET | `/data/responses?path=&limit=` | Respuestas crudas guardadas (sin cuerpo). No llama a ML |
 | GET | `/data/responses/{id}` | Respuesta cruda completa |
 
@@ -257,7 +262,7 @@ Todas las rutas `/mercadolibre/*` aceptan `refresh=true` para ignorar la caché 
 
 **Acceso:** si hay usuarios configurados (`AUTH_USERS`, siempre en producción), todo salvo `/health` y `/session*` exige la cookie de sesión **y** la cabecera `X-Requested-With: fetch` (la pone el frontend; bloquea pedidos disparados desde otros sitios). En producción no se publica `/docs`.
 
-Errores: `{"error": {"code": "...", "message": "...", "details": {...}}}`. Códigos: `session_required` (401, falta iniciar sesión en la plataforma), `invalid_credentials` (401), `login_blocked` (429), `forbidden_request` (403, falta la cabecera), `call_budget_exceeded` (429, tope diario de ML), `not_authenticated` (401, cuenta de ML), `oauth_error` (400), `upstream_forbidden` (403), `upstream_not_found` (404), `upstream_rate_limited` (429), `upstream_error` (502), `configuration_error` (500).
+Errores: `{"error": {"code": "...", "message": "...", "details": {...}}}`. Códigos: `session_required` (401, falta iniciar sesión en la plataforma), `invalid_credentials` (401), `login_blocked` (429), `forbidden_request` (403, falta la cabecera), `call_budget_exceeded` (429, tope diario de ML), `not_authenticated` (401, cuenta de ML), `oauth_error` (400), `upstream_forbidden` (403), `upstream_not_found` (404), `upstream_rate_limited` (429), `upstream_error` (502), `configuration_error` (500), `not_found` (404, recurso propio inexistente).
 
 ## 7. Comandos frecuentes
 
@@ -296,6 +301,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-20 | **Candidatos** compartidos: pantalla, botón ☆ en vista rápida y ficha, API `/candidates`, precio de venta manual que se usa en la ficha y en Comparar. Nueva tabla `candidates` (migración automática). |
 | 2026-12-20 | Nuevo frontend con estilo "Grafito y naranja": portada = tablero (tabla + vista rápida), ficha de producto con características agrupadas y "¿Conviene traerlo?", pantalla **Comparar** (hasta 4, sin llamadas), sección **Rubros** propia. Aviso de *coincidencia dudosa* (`match_warning`). Publicado en Vercel con Neon compartida. |
 | 2026-12-19 | Listo para publicar en Vercel: login de 2 usuarios, cabecera anti-CSRF, cierre por defecto en producción, Postgres (Neon) con migraciones automáticas, script de copia de la base local, tope diario de llamadas a ML con contador en el menú, cabeceras de seguridad. Se quitó `/auth/mercadolibre/callback` (no se usaba). |
 | 2026-12-19 | "Lo más pedido" a nivel producto: portada general (20 términos) y por rubro (5), división por público y por rango de precio (pendiente de precios). Neumorphism suavizado. |

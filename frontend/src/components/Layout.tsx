@@ -3,9 +3,10 @@ import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { authApi, forgetDataExceptSession, mlApi, qk, sessionApi } from '@/api/endpoints'
 import { Icon } from '@/components/Icon'
+import { useCandidates } from '@/lib/candidates'
 import { useCompare } from '@/lib/compare'
 
-const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string; count?: 'compare' }[] }[] = [
+const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string; count?: 'compare' | 'candidates' }[] }[] = [
   {
     section: 'Demanda',
     items: [
@@ -18,6 +19,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
     section: 'Productos',
     items: [
       { to: '/catalogo', label: 'Catálogo', icon: 'box' },
+      { to: '/candidatos', label: 'Candidatos', icon: 'star', count: 'candidates' },
       { to: '/comparar', label: 'Comparar', icon: 'grid', count: 'compare' },
     ],
   },
@@ -47,6 +49,7 @@ export function Layout() {
   useEffect(() => { qc.invalidateQueries({ queryKey: qk.usage }) }, [location.pathname, qc])
   const connected = status.data?.connected
   const compareCount = useCompare().length
+  const candidateCount = useCandidates().data?.length ?? 0
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -66,6 +69,7 @@ export function Layout() {
                 {n.label}
                 {n.tag && <span className="nav-tag">{n.tag}</span>}
                 {n.count === 'compare' && compareCount > 0 && <span className="nav-count">{compareCount}</span>}
+                {n.count === 'candidates' && candidateCount > 0 && <span className="nav-count">{candidateCount}</span>}
               </NavLink>
             ))}
           </div>

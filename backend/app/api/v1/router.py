@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api.security import require_session
-from app.api.v1.routes import auth, data, health, market, session
+from app.api.v1.routes import auth, candidates, data, health, market, session
 
 api_router = APIRouter(prefix="/api/v1")
 # Públicas: estado del servidor y el propio login.
@@ -12,3 +12,4 @@ protected = [Depends(require_session)]
 api_router.include_router(auth.router, dependencies=protected)
 api_router.include_router(market.router, dependencies=protected)
 api_router.include_router(data.router, dependencies=protected)
+api_router.include_router(candidates.router, dependencies=protected)

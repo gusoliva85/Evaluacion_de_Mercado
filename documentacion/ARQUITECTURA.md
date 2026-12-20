@@ -132,8 +132,8 @@ frontend/src/
 │   ├── types.ts          # espejo de backend/app/schemas (mantener sincronizado)
 │   └── endpoints.ts      # funciones por recurso + claves de cache (qk)
 ├── components/           # UI reutilizable y "tonta" (Layout, tablas, feedback…)
-├── features/             # una carpeta por pantalla (home=tablero, demand, catalog=ficha, compare, rubros, rubro, trends, …)
-├── lib/                  # utilidades puras: format, product (agrupar atributos, GTIN), compare (lista local)
+├── features/             # una carpeta por pantalla (home=tablero, demand, catalog=ficha, candidates, compare, rubros, rubro, trends, …)
+├── lib/                  # utilidades: format, product (agrupar atributos, GTIN), compare (lista local), candidates (hooks de la lista compartida)
 └── styles/
     ├── tokens.css        # colores, tipografía, espacios, radios (estilo "Grafito y naranja", ver ESTILO.md)
     └── global.css        # clases base
@@ -190,6 +190,7 @@ Principios:
 | 019 | 2026-12-20 | Estilo **"Grafito y naranja"** (reemplaza al neumórfico del ADR 011): superficies blancas planas sobre piedra, menú y paneles de detalle en grafito, naranja sólo como acento. Patrones: tablero con vista rápida, ficha, comparar. Guía en `.claude/skills/flujo-de-trabajo/ESTILO.md` | Elegido por el usuario entre 5 propuestas y 3 variantes con datos reales; prioriza leer y comparar datos |
 | 020 | 2026-12-20 | **Coincidencia dudosa** calculada en el backend (`services/match_quality.py`, heurística pura con tests) y enviada como `match_warning` en cada producto de "lo más pedido" | Una búsqueda puede traer otro producto ("iphone 15" → cargador); marcarlo evita decisiones sobre datos equivocados. Vive en el backend para que sea testeable y las reglas sean únicas |
 | 021 | 2026-12-20 | La lista para **comparar** se guarda en el navegador (`localStorage`) con la ficha completa de cada producto; la ficha usa los datos de "lo más pedido" si ya están cargados | Comparar y abrir fichas desde el tablero no gasta llamadas a ML. Al sumar Candidatos (compartidos entre los 2 usuarios) pasará a la base |
+| 022 | 2026-12-20 | **Candidatos** en la base (`candidates`), compartidos entre los 2 usuarios, con copia de la ficha del producto (JSON) al marcarlo. Precio de venta: el de ML cuando lo informa (`sale_price_source=mercadolibre`), si no el manual. Comparar sigue local (ADR 021) | Lista de trabajo común que sobrevive a navegadores y equipos; la copia de la ficha permite mostrar y comparar sin volver a pedir a ML. Es el punto de apoyo de la calculadora de margen (Fase 5) |
 | 010 | 2026-12-18 | Caché de respuestas crudas en BD (`api_responses`) dentro del cliente HTTP del conector, con vencimiento por tipo de recurso y caché negativa de 403/404. El conector la usa vía el protocolo `ResponseCache` (sin depender de la BD) | Las llamadas a ML son limitadas: cada dato se pide con la frecuencia con la que cambia. Además deja un registro consultable de todo lo que devuelve la API |
 | 009 | 2026-12-16 | Redirect URI = página puente estática en GitHub Pages (rama `gh-pages`) que reenvía `code`/`state` al frontend local | ML rechaza `localhost`; sin costo ni servidor propio. Reemplazable por el callback del backend al desplegar con HTTPS |
 | 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |

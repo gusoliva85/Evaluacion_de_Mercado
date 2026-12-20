@@ -400,3 +400,19 @@ label.field { display: flex; flex-direction: column; gap: var(--space-2); font-s
 .link-btn { all: unset; cursor: pointer; text-align: left; }
 .link-btn:hover { color: var(--rocket-data); }
 .link-btn:focus-visible { outline: 2px solid var(--rocket); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Candidatos ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cell-sub { font-size: 11px; color: var(--c-text-muted); font-weight: 400; margin-top: 2px; }
+.btn.is-on { border-color: var(--rocket); color: var(--rocket-data); }
+.btn-ghost-dark.is-on { color: var(--rocket); }
+.candidates-table { min-width: 900px; }
+.candidates-table .prod-name { color: var(--c-text); font-weight: 500; text-decoration: none; }
+.candidates-table .prod-name:hover { color: var(--rocket-data); }
+.candidates-table .select { min-height: 34px; font-size: 13px; }
+.candidates-table .status-traer { border-color: var(--c-success); color: var(--c-success); font-weight: 600; }
+.candidates-table .status-comparando { border-color: var(--rocket); }
+.candidates-table .status-descartado { color: var(--c-text-muted); }
+.price-input { width: 120px; min-height: 34px; text-align: right; font-family: var(--font-mono); font-size: 13px; }
+.note-input { width: 100%; min-width: 180px; min-height: 34px; font-size: 13px; }
+.candidates-table .btn-sm { white-space: nowrap; }

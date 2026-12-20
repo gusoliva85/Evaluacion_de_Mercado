@@ -89,3 +89,10 @@ class CallBudgetExceededError(AppError):
 
     status_code = 429
     code = "call_budget_exceeded"
+
+
+class ResourceNotFoundError(AppError):
+    """Un recurso propio (p. ej. un candidato) no existe."""
+
+    status_code = 404
+    code = "not_found"

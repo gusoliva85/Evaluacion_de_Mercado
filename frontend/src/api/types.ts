@@ -215,3 +215,37 @@ export interface CallUsage {
   /** 0 = sin tope */
   limit: number
 }
+
+export type CandidateStatus = 'interesa' | 'comparando' | 'traer' | 'descartado'
+
+/** Producto marcado para evaluar su importación (compartido entre los usuarios). */
+export interface Candidate {
+  id: number
+  product: CatalogProduct
+  term: string | null
+  term_position: number | null
+  match_warning: string | null
+  status: CandidateStatus
+  note: string
+  sale_price: string | null // Decimal serializado
+  sale_currency: string
+  sale_price_source: 'manual' | 'mercadolibre' | null
+  created_by: string
+  updated_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface CandidateInput {
+  product: CatalogProduct
+  term?: string | null
+  term_position?: number | null
+  match_warning?: string | null
+}
+
+export interface CandidatePatch {
+  status?: CandidateStatus
+  note?: string
+  sale_price?: string
+  clear_sale_price?: boolean
+}

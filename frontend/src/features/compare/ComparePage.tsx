@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare, type CompareItem } from '@/lib/compare'
 import { formatMoney } from '@/lib/format'
 import { visibleAttributes } from '@/lib/product'
@@ -11,6 +12,7 @@ interface Row { label: string; values: (string | null)[]; differs: boolean }
  *  agregarlos (0 llamadas a ML). La columna de AliExpress queda reservada. */
 export function ComparePage() {
   const items = useCompare()
+  const candidates = useCandidates().data ?? []
   const [onlyDiff, setOnlyDiff] = useState(false)
   const [highlight, setHighlight] = useState(true)
 
@@ -70,8 +72,13 @@ export function ComparePage() {
             </tr></thead>
             <tbody>
               <tr>
-                <th scope="row">Precio en ML</th>
-                {items.map((it) => <td key={it.product.id} className={it.product.price ? '' : 'ph'}>{it.product.price ? formatMoney(it.product.price, it.product.currency) : 'sin dato'}</td>)}
+                <th scope="row">Precio de venta</th>
+                {items.map((it) => {
+                  const manual = candidates.find((c) => c.product.id === it.product.id && c.sale_price_source === 'manual')
+                  if (it.product.price) return <td key={it.product.id}>{formatMoney(it.product.price, it.product.currency)}<div className="cell-sub">Mercado Libre</div></td>
+                  if (manual?.sale_price) return <td key={it.product.id}>{formatMoney(manual.sale_price, manual.sale_currency)}<div className="cell-sub">cargado por {manual.updated_by}</div></td>
+                  return <td key={it.product.id} className="ph">sin dato · cargalo en Candidatos</td>
+                })}
                 <td className="ph">[USD —]</td>
               </tr>
               <tr>

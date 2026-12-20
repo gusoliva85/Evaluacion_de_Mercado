@@ -5,6 +5,7 @@ import { mlApi, qk } from '@/api/endpoints'
 import type { DemandProduct } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
+import { CandidateButton } from '@/components/CandidateButton'
 import { compareStore, useCompare } from '@/lib/compare'
 import { demandSignal, keyAttributes } from '@/lib/product'
 
@@ -193,6 +194,7 @@ function QuickView({ p }: { p: DemandProduct }) {
           {inCompare ? '✓ En comparar' : '+ Comparar'}
         </button>
       </div>
+      <CandidateButton className="btn btn-ghost-dark btn-block" input={{ product: p.product, term: p.term, term_position: p.term_position, match_warning: p.match_warning }} />
     </aside>
   )
 }

@@ -4,6 +4,8 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
 import type { CatalogProduct, DemandProduct } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
+import { CandidateButton } from '@/components/CandidateButton'
+import { useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare } from '@/lib/compare'
 import { formatMoney } from '@/lib/format'
 import { gtinOf, groupAttributes, visibleAttributes } from '@/lib/product'
@@ -18,13 +20,17 @@ export function ProductPage() {
   const fromState = (location.state as { item?: DemandProduct } | null)?.item
   const item = fromState?.product.id === id ? fromState : demand.data?.products.find((p) => p.product.id === id)
 
+  const candidates = useCandidates()
+  const candidate = candidates.data?.find((c) => c.product.id === id)
+  const snapshot = item?.product ?? candidate?.product
+
   const product = useQuery({
     queryKey: qk.catalogProduct(id),
     queryFn: () => mlApi.catalogProduct(id),
-    initialData: item?.product,
-    staleTime: item ? Infinity : 0,
-    // Esperar a "lo más pedido" (lectura local): si el producto está ahí, no se pide a ML.
-    enabled: Boolean(fromState) || !demand.isLoading,
+    initialData: snapshot,
+    staleTime: snapshot ? Infinity : 0,
+    // Esperar a las lecturas locales (lo más pedido y candidatos): si el producto está ahí, no se pide a ML.
+    enabled: Boolean(fromState) || (!demand.isLoading && !candidates.isLoading),
   })
   const refresh = useMutation({
     mutationFn: () => mlApi.catalogProduct(id, true),
@@ -50,6 +56,12 @@ export function ProductPage() {
   const similar = (demand.data?.products ?? [])
     .filter((x) => x.product.id !== p.id && (x.term === item?.term || (p.domain_id && x.product.domain_id === p.domain_id)))
     .slice(0, 3)
+  // Precio de venta: el de ML si lo informa; si no, el cargado a mano en Candidatos.
+  const salePrice = p.price
+    ? { label: 'Precio en ML', value: formatMoney(p.price, p.currency), title: 'Informado por Mercado Libre' }
+    : candidate?.sale_price
+      ? { label: 'Precio de venta', value: formatMoney(candidate.sale_price, candidate.sale_currency), title: `Cargado a mano por ${candidate.updated_by}` }
+      : { label: 'Precio de venta', value: '[cargalo en Candidatos]', title: 'ML no informa precio para este producto' }
   const gtin = gtinOf(p)
   const nAttrs = visibleAttributes(p).length
   const domain = p.domain_id?.replace(/^MLA-/, '').replace(/_/g, ' ')
@@ -63,6 +75,7 @@ export function ProductPage() {
           <button className="btn" onClick={() => refresh.mutate()} disabled={refresh.isPending} title="1 llamada a Mercado Libre">
             {refresh.isPending ? 'Actualizando…' : 'Actualizar desde ML'}
           </button>
+          <CandidateButton input={{ product: p, term: item?.term, term_position: item?.term_position, match_warning: item?.match_warning }} />
           <button className={`btn${inCompare ? '' : ' btn-primary'}`} onClick={toggleCompare}>{inCompare ? '✓ En comparar' : '+ Comparar'}</button>
         </div>
       </div>
@@ -109,7 +122,7 @@ export function ProductPage() {
           <div className="verdict">
             <div className="spread"><b>¿Conviene traerlo?</b><span className="small" style={{ color: 'var(--jet-muted)' }}>se completa con AliExpress y costos</span></div>
             <div className="grid">
-              <div>Precio en ML<div className="num">{p.price ? formatMoney(p.price, p.currency) : '[sin dato]'}</div></div>
+              <div title={salePrice.title}>{salePrice.label}<div className="num">{salePrice.value}</div></div>
               <div>Precio afuera<div className="num">[USD —]</div></div>
               <div>Puesto en AR<div className="num">[ARS —]</div></div>
               <div>Margen<div className="num acc">[— %]</div></div>

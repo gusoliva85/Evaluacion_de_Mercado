@@ -27,9 +27,21 @@ Reglas:
 | 3 | Solicitudes de acceso a plataformas internacionales | ⚪ Sin empezar |
 | 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
 | 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
-| 6 | Recomendaciones (qué traer, de dónde) | ⚪ Sin empezar |
+| 6 | Candidatos y recomendaciones (qué traer, de dónde) | 🟡 Candidatos compartidos listos; faltan recomendaciones |
 | 7 | Operación: login, despliegue, calidad | 🟡 **Publicado** en `evaluaciondemercado.vercel.app` (login, Neon compartida con local, tope de llamadas); faltan backups y CI |
 | 8 | Evolución de diseño y UX | 🟢 Estilo "Grafito y naranja" aplicado (tablero, ficha, comparar); sigue en ajuste |
+
+## Plan acordado (repaso del 2026-12-20)
+
+Foco: **demanda en Argentina → candidatos → costo de traerlo → margen**. Orden decidido con el usuario:
+
+1. ✅ 🤖 **Candidatos compartidos** (goliva y ssoria): marcar productos desde el tablero o la ficha, con estado, notas y **precio de venta cargado a mano** (se completa solo cuando ML lo habilite). → Fase 6.0
+2. 👤 **Trámites en paralelo:** AliExpress (API de afiliados) y eBay (Browse API). → Fase 3
+3. 🤖 **Calculadora de margen** con datos manuales (proveedor, envío, impuestos, comisión ML) sobre cada candidato. → Fase 5
+4. 🤖 Conectores eBay / AliExpress apenas aprueben, con la columna "afuera" de la ficha y de Comparar. → Fase 4
+5. 🤖 Histórico automático (captura diaria programada, dentro del tope de llamadas). → Fase 2
+
+Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tarjeta).
 
 ---
 
@@ -150,7 +162,14 @@ Reglas:
 - [ ] 🤖 Pantalla de simulador ("¿y si traigo 100 unidades?")
 - [ ] 👤 Validar supuestos impositivos/aduaneros con despachante o contador (no usar régimen de pequeños envíos para fines comerciales)
 
-## Fase 6 — Recomendaciones
+## Fase 6 — Candidatos y recomendaciones
+
+### 6.0 Candidatos
+- [x] 🤖 Tabla `candidates` compartida (producto, búsqueda, estado, nota, precio de venta manual, quién y cuándo) + API `/candidates` (2026-12-20)
+- [x] 🤖 Botón "☆ Candidato" en vista rápida y ficha; pantalla *Candidatos* con estados (me interesa / comparando / traer / descartado), precio y nota editables (2026-12-20)
+- [x] 🤖 El precio de venta (de ML si lo informa; si no, el manual) alimenta "¿Conviene traerlo?" y Comparar (2026-12-20)
+
+### 6.1 Recomendaciones
 
 - [ ] 🤖 Score por producto: demanda (ranking + tendencia + estabilidad) × margen × riesgo (competencia, certificaciones, volumen/peso)
 - [ ] 🤖 Ranking de oportunidades: qué traer, de qué plataforma, a qué precio vender
@@ -229,3 +248,4 @@ Reglas:
 | 2026-12-20 | **Publicado en Vercel** (`evaluaciondemercado.vercel.app`): variables cargadas, Neon conectada, base local copiada (0 llamadas), local y producción comparten la base. Verificado login de `goliva`, "Lo más pedido" con 59 productos, ML conectado, 0/200 llamadas. Puente OAuth apuntado al dominio real. Tareas viejas de Fase 0/1 marcadas como cumplidas. | Repaso completo del roadmap con el usuario. |
 | 2026-12-20 | Sacada la tarjeta "Foco" de la portada. 5 mockups de frontend con productos reales (0 llamadas a ML; 1 llamada al renovar tendencias vencidas). Hallazgo: 7 de las 20 búsquedas traen productos que no corresponden y hay fichas con datos imposibles. | 👤 Elegir dirección de diseño y responder las 3 decisiones del repaso. |
 | 2026-12-20 | Estilo "Grafito y naranja" aplicado a toda la app y guardado en la skill (`ESTILO.md`). Portada = tablero con vista rápida; ficha nueva; pantalla Comparar; sección Rubros. Backend: `match_warning` (coincidencia dudosa) con tests. Verificado: 46 tests, build, lint, capturas de las 4 pantallas sin errores de consola y **0 llamadas a ML**. | Repaso completo del roadmap y decisiones de próximos pasos. |
+| 2026-12-20 | **Candidatos** (Fase 6.0): tabla `candidates` + migración, API `/candidates` (listar, marcar, editar estado/nota/precio, quitar) con anti-CSRF, pantalla *Candidatos* con filtros por estado, botón ☆ en vista rápida y ficha, precio manual en la ficha y en Comparar, edición optimista. La ficha también se arma con la copia guardada del candidato (0 llamadas). Verificado: 49 tests, build, lint y prueba de punta a punta en el navegador (marcar → estado → precio → nota → ficha → quitar) sin errores de consola y **0 llamadas a ML**. Migración aplicada en Neon (tabla nueva, no toca datos). | 👤 Pedir accesos de AliExpress y eBay; 🤖 calculadora de margen. |

@@ -13,6 +13,7 @@ import { SearchPage } from '@/features/search/SearchPage'
 import { TrendsPage } from '@/features/trends/TrendsPage'
 import { RubrosPage } from '@/features/rubros/RubrosPage'
 import { ComparePage } from '@/features/compare/ComparePage'
+import { CandidatesPage } from '@/features/candidates/CandidatesPage'
 
 export const router = createBrowserRouter([
   {
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
       { path: 'rubros', element: <RubrosPage /> },
       { path: 'rubros/:id', element: <RubroPage /> },
       { path: 'comparar', element: <ComparePage /> },
+      { path: 'candidatos', element: <CandidatesPage /> },
       { path: 'catalogo', element: <CatalogPage /> },
       { path: 'catalogo/:id', element: <ProductPage /> },
       { path: 'categorias', element: <CategoriesPage /> },
