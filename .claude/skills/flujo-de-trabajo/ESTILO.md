@@ -63,11 +63,13 @@ Toda información de detalle se muestra con dos componentes de `components/Panel
 
 ## Patrones de pantalla
 
-1. **Tablero ("Lo más pedido")**
-   - Arriba, *eyebrow* + título + filtros (segmentado de público, "Ocultar dudosos").
-   - Debajo, fila de 4 KPIs.
-   - Tabla (`.table-card` + `.table`) con miniatura, nombre, búsqueda que lo trae, público y barra de "señal de demanda".
-   - A la derecha, **vista rápida** en grafito (`.quick`, ~38 % del ancho, mínimo 400 px, fija al hacer scroll y siempre entera en pantalla). Orden fijo: foto grande → nombre (+ aviso de dudoso) → 3 acciones en una fila (*Abrir ficha* principal, *+ Comparar*, *☆ Candidato*) → `KV` oscuro (búsqueda, precio en ML, costo importado) → 6 atributos clave. Bajo 1180 px pasa debajo de la tabla.
+1. **Lo más pedido: vidriera** (`DemandSection`, clases `.vt-*`): grilla de tarjetas al estilo de Mercado Libre (elegida entre 2 mockups el 2026-12-20, "versión 2"). La usan la portada y la pantalla de cada rubro. Orden fijo:
+   - **Banda en grafito** (`.vt-hero`): *eyebrow* naranja, título (h1 en la portada, h2 dentro de un rubro), bajada con "según lo más buscado, no son ventas", acciones (*Ver por rubro* / *Armar lista*) y, a la derecha, **4 números** en celdas `--jet-700`: búsquedas · productos · dudosos (en amarillo) · con precio (gris si es 0). Bajo 960 px los números pasan abajo.
+   - **Búsquedas del momento** (`.vt-chips`): un chip por búsqueda con su puesto en mono naranja; *Todas* + cada término. Un chip **filtra** la grilla a esa búsqueda (todos sus resultados); el activo va en grafito. Bajo 760 px es una sola fila con desplazamiento lateral. En la general, enlace *Ver los 50 →* a Lo más buscado.
+   - **Barra de filtros** (`.vt-filters`, con línea arriba): segmentado de público con cantidades · *Uno por búsqueda* (prendido por defecto: el mejor resultado de cada búsqueda) · *Ocultar dudosos* · *Ordenar por* (Más buscado / Búsqueda A–Z).
+   - **Grilla** (`.vt-grid`, columnas de mín. 240 px → 4 en escritorio). **Tarjeta** (`.vt-card`): foto de 210 px con el cartel **"N.º MÁS BUSCADO"** arriba a la izquierda (naranja para el top 3, grafito el resto) → «búsqueda» · público → nombre en 2 líneas → precio grande en peso 300 ("$ —" si falta) → aviso de dudoso (`.vt-warn`) → barra de demanda de 4 px (gris si es dudoso) → *Ver los N* (filtra a esa búsqueda) y botones de ícono **+** comparar y **☆** candidato. Clic en la foto o el nombre abre la ficha (pasa el producto: 0 llamadas).
+   - **Pie** (`.vt-foot`): cuántos se muestran y el atajo inverso (*Mostrar los N productos* / *Uno por búsqueda* / *Ver todas las búsquedas*).
+   - No hay vista rápida: la ficha cumple ese papel.
 2. **Ficha de producto** (`.pd`): **distribución de Mercado Libre** adaptada a nuestro estilo (elegida entre 3 mockups el 2026-12-20, "propuesta C"). Estructura fija:
    - **Migas** (`.crumbs`): "Volver a Lo más pedido | tipo de producto". No hay encabezado aparte: el título va dentro del bloque principal, como en ML.
    - **Grilla** (`.pd-grid`, áreas `hero`/`tabs`/`side`): columna principal flexible + **columna lateral de 300 px** fija al hacer scroll, que ocupa el alto de las dos filas.
