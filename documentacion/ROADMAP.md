@@ -187,7 +187,7 @@ Reglas:
 - [-] 🤖 Gráficos: barras propias en CSS (subrubros); falta evolución de precio/posición
 - [x] 🤖 Identidad visual: paleta Stone/Jet/Rocket, tipografía Sora (logo: pendiente)
 - [x] 🤖 Portada sin la tarjeta "Foco" (no aportaba) (2026-12-20)
-- [-] 🤖 5 propuestas de frontend con datos reales (tablero, ficha, comparador, editorial, embudo) en un lienzo de diseño; 👤 falta elegir dirección (2026-12-20)
+- [-] 🤖 5 propuestas de frontend con datos reales (tablero, ficha, comparador, editorial, embudo) en un lienzo de diseño. El usuario eligió mezclar **1 (tablero) para lo general + 2 (ficha) para productos y comparación**; armadas 3 variantes de estilo de esa mezcla (Grafito y naranja / Claro profesional / Oscuro de datos), 3 pantallas cada una. 👤 Falta elegir estilo (2026-12-20)
 - [ ] 🤖 Ficha de producto completa: atributos agrupados, calidad del dato, GTIN, señales de demanda
 - [ ] 🤖 Marcar coincidencias dudosas (la búsqueda trae otro producto: "iphone 15" → cargador)
 - [ ] 🤖 Evaluar librería de componentes / Tailwind
