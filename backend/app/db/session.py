@@ -1,3 +1,4 @@
+import contextlib
 import ssl
 from collections.abc import Iterator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -33,7 +34,9 @@ def build_engine(url: str) -> Engine:
     url, connect_args = normalize_url(url)
     is_sqlite = url.startswith("sqlite")
     if is_sqlite:
-        (BACKEND_DIR / "data").mkdir(exist_ok=True)
+        # Disco de sólo lectura (Vercel sin DATABASE_URL): no tumbar el arranque.
+        with contextlib.suppress(OSError):
+            (BACKEND_DIR / "data").mkdir(exist_ok=True)
         engine = create_engine(url, connect_args={"check_same_thread": False})
 
         @event.listens_for(engine, "connect")
@@ -61,6 +64,12 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Iterator[Session]:
+    settings = get_settings()
+    if settings.db_auto_migrate and not settings.production_problems():
+        # Por si la plataforma no ejecuta el lifespan: migra una vez por instancia.
+        from app.db.migrate import ensure_upgraded
+
+        ensure_upgraded(settings.database_url)
     db = SessionLocal()
     try:
         yield db

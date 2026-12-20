@@ -23,9 +23,9 @@ def create_app() -> FastAPI:
             # No se cae: la API responde "falta configurar" y no expone nada (ver security.py).
             log.error("Configuración de producción incompleta: %s", ", ".join(problems))
         elif settings.db_auto_migrate:
-            from app.db.migrate import upgrade
+            from app.db.migrate import ensure_upgraded
 
-            upgrade(settings.database_url)
+            ensure_upgraded(settings.database_url)
         # Un único cliente HTTP con pool de conexiones para todos los conectores.
         app.state.http = new_http_client()
         yield

@@ -100,6 +100,30 @@ def test_production_fails_closed_without_config(client, settings):
     assert "AUTH_USERS" in r.json()["error"]["details"]["missing"]
 
 
+def test_session_endpoint_explains_missing_config(client, settings):
+    # Vercel sin Neon todavía: la pantalla tiene que decir qué falta, no un 500 genérico.
+    users = f"gustavo:{hash_password('clave-larga-1', iterations=1000)}"
+    use(client, settings, app_env="production", auth_users=users, session_secret=SECRET)
+    for r in (
+        client.get("/api/v1/session", headers=H),
+        client.post("/api/v1/session/login", headers=H, json={"username": "g", "password": "x"}),
+    ):
+        assert r.status_code == 500 and r.json()["error"]["code"] == "configuration_error"
+        assert "DATABASE_URL" in r.json()["error"]["message"]
+
+
+def test_engine_survives_read_only_disk(monkeypatch):
+    from pathlib import Path
+
+    from app.db.session import build_engine
+
+    def read_only(*_a, **_k):
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(Path, "mkdir", read_only)
+    build_engine("sqlite:////var/task/backend/data/app.db")  # no debe lanzar
+
+
 def test_production_cookie_is_secure(client, settings):
     users = f"gustavo:{hash_password('clave-larga-1', iterations=1000)}"
     use(

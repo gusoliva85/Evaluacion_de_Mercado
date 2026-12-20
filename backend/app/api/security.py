@@ -30,6 +30,17 @@ def client_ip(request: Request, settings: Settings) -> str | None:
     return request.client.host if request.client else None
 
 
+def ensure_configured(settings: Settings) -> None:
+    """Cerrado por defecto: en producción, sin configuración completa no se expone nada."""
+    if settings.is_production and (problems := settings.production_problems()):
+        raise ConfigurationError(
+            "Falta configurar el servidor (variables de entorno en Vercel): "
+            + ", ".join(problems)
+            + ".",
+            {"missing": problems},
+        )
+
+
 def require_session(
     request: Request,
     db: Annotated[Session, Depends(get_db)],
@@ -38,9 +49,7 @@ def require_session(
     """Devuelve el usuario logueado (o None si el acceso no está activado, en desarrollo)."""
     if not settings.auth_required:
         return None
-    if settings.is_production and (problems := settings.production_problems()):
-        # Cerrado por defecto: sin configuración completa no se expone nada.
-        raise ConfigurationError("Falta configurar el servidor.", {"missing": problems})
+    ensure_configured(settings)
     check_csrf_header(request)
     user = SessionService(db, settings).current_user(request.cookies.get(sessions.COOKIE_NAME))
     if user is None:

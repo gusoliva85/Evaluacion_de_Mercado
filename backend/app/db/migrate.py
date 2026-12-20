@@ -1,6 +1,7 @@
 """Aplicar migraciones de Alembic desde código (arranque en producción y scripts)."""
 
 import logging
+import threading
 
 from alembic.config import Config
 from sqlalchemy import text
@@ -12,6 +13,8 @@ from app.db.session import build_engine
 log = logging.getLogger(__name__)
 # Número arbitrario y fijo para el advisory lock de Postgres.
 _LOCK_ID = 4_815_162_342
+_done = False
+_guard = threading.Lock()
 
 
 def alembic_config(url: str) -> Config:
@@ -40,3 +43,14 @@ def upgrade(url: str) -> None:
     finally:
         engine.dispose()
     log.info("Migraciones al día")
+
+
+def ensure_upgraded(url: str) -> None:
+    """Migra una sola vez por instancia (en el lifespan o en el primer pedido)."""
+    global _done
+    if _done:
+        return
+    with _guard:
+        if not _done:
+            upgrade(url)
+            _done = True

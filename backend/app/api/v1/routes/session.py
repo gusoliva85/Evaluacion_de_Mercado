@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from app.api.security import check_csrf_header, client_ip
+from app.api.security import check_csrf_header, client_ip, ensure_configured
 from app.core import sessions
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
@@ -32,6 +32,7 @@ def _set_cookie(response: Response, settings: Settings, value: str, max_age: int
 def current(request: Request, db: DbDep, settings: SettingsDep) -> SessionOut:
     if not settings.auth_required:
         return SessionOut(auth_required=False, authenticated=True)
+    ensure_configured(settings)
     user = SessionService(db, settings).current_user(request.cookies.get(sessions.COOKIE_NAME))
     return SessionOut(auth_required=True, authenticated=user is not None, username=user)
 
@@ -40,6 +41,7 @@ def current(request: Request, db: DbDep, settings: SettingsDep) -> SessionOut:
 def login(
     data: LoginIn, request: Request, response: Response, db: DbDep, settings: SettingsDep
 ) -> SessionOut:
+    ensure_configured(settings)
     token, ttl = SessionService(db, settings).login(
         data.username, data.password, client_ip(request, settings)
     )
