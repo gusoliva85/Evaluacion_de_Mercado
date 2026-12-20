@@ -27,7 +27,7 @@
     // si no, a la app local. No guarda ni envía datos a ningún otro lado.
     (function () {
       var LOCAL = 'http://localhost:5173/conexion';
-      var PRODUCTION = 'https://evaluacion-de-mercado.vercel.app/conexion';
+      var PRODUCTION = 'https://evaluaciondemercado.vercel.app/conexion';
       var q = new URLSearchParams(location.search);
       var code = q.get('code'), state = q.get('state'), error = q.get('error');
       var full = location.href;
