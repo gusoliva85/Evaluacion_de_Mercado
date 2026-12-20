@@ -3,26 +3,28 @@ import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { authApi, forgetDataExceptSession, mlApi, qk, sessionApi } from '@/api/endpoints'
 import { Icon } from '@/components/Icon'
+import { useCompare } from '@/lib/compare'
 
-const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string }[] }[] = [
+const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string; count?: 'compare' }[] }[] = [
   {
-    section: 'Foco',
+    section: 'Demanda',
     items: [
       { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
+      { to: '/rubros', label: 'Rubros', icon: 'layers' },
       { to: '/tendencias', label: 'Lo más buscado', icon: 'trend' },
     ],
   },
   {
-    section: 'Explorar',
+    section: 'Productos',
     items: [
       { to: '/catalogo', label: 'Catálogo', icon: 'box' },
-      { to: '/categorias', label: 'Categorías', icon: 'layers' },
-      { to: '/busqueda', label: 'Búsqueda y precios', icon: 'search', tag: 'sin precios' },
+      { to: '/comparar', label: 'Comparar', icon: 'grid', count: 'compare' },
     ],
   },
   {
     section: 'Datos',
     items: [
+      { to: '/categorias', label: 'Categorías', icon: 'search' },
       { to: '/historico', label: 'Histórico', icon: 'clock' },
       { to: '/datos', label: 'Datos crudos', icon: 'code' },
       { to: '/conexion', label: 'Conexión', icon: 'link' },
@@ -44,6 +46,7 @@ export function Layout() {
   const u = usage.data
   useEffect(() => { qc.invalidateQueries({ queryKey: qk.usage }) }, [location.pathname, qc])
   const connected = status.data?.connected
+  const compareCount = useCompare().length
   return (
     <div className="layout">
       <aside className="sidebar">
@@ -62,6 +65,7 @@ export function Layout() {
                 <span className="ico"><Icon name={n.icon} /></span>
                 {n.label}
                 {n.tag && <span className="nav-tag">{n.tag}</span>}
+                {n.count === 'compare' && compareCount > 0 && <span className="nav-count">{compareCount}</span>}
               </NavLink>
             ))}
           </div>

@@ -22,6 +22,7 @@ from app.core.errors import (
 from app.repositories.catalog_repo import CategoryRepository
 from app.schemas.market import DemandOut, DemandProduct
 from app.services.audience import audience_of
+from app.services.match_quality import match_warning
 
 log = logging.getLogger(__name__)
 
@@ -93,6 +94,7 @@ class DemandService:
                         term_position=term.position,
                         rank_in_term=i,
                         audience=audience_of(p),
+                        match_warning=match_warning(term.keyword, p),
                     )
                 )
             if self.ml.calls_made > calls:  # sólo se espera si de verdad se llamó a ML

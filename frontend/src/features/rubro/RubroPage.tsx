@@ -38,7 +38,7 @@ export function RubroPage() {
         title={d?.name ?? id}
         subtitle={
           <span className="row small">
-            <button className="btn btn-sm" onClick={() => navigate('/')}><Icon name="back" size={14} /> Todos los rubros</button>
+            <button className="btn btn-sm" onClick={() => navigate('/rubros')}><Icon name="back" size={14} /> Todos los rubros</button>
             {d?.path.slice(0, -1).map((p) => <Link key={p.id} to={`/rubros/${p.id}`}>{p.name} ›</Link>)}
             {d && <span className="muted">{formatNumber(d.total_items)} publicaciones activas</span>}
           </span>

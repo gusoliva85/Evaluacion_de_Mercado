@@ -29,7 +29,7 @@ Reglas:
 | 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
 | 6 | Recomendaciones (qué traer, de dónde) | ⚪ Sin empezar |
 | 7 | Operación: login, despliegue, calidad | 🟡 **Publicado** en `evaluaciondemercado.vercel.app` (login, Neon compartida con local, tope de llamadas); faltan backups y CI |
-| 8 | Evolución de diseño y UX | ⚪ Continuo |
+| 8 | Evolución de diseño y UX | 🟢 Estilo "Grafito y naranja" aplicado (tablero, ficha, comparar); sigue en ajuste |
 
 ---
 
@@ -96,11 +96,11 @@ Reglas:
 - [x] División por público (Hombre / Mujer / Niños / Bebés / Unisex / General) según atributos `GENDER`, `AGE_GROUP`, `IS_INFANT` (2026-12-19)
 - [-] División por rango de precio: estructura lista, sin datos porque ML no informa precios (catálogo sin precio, búsqueda bloqueada) (2026-12-19)
 - [ ] 🤖 Reemplazar la fuente "búsquedas" por el ranking real (`/highlights`) cuando ML lo habilite (el contrato ya trae `source`)
-- [ ] 🤖 Sección **Todos los datos**: todo lo descargado en forma legible (tendencias, productos con atributos, categorías, crudos) — 0 llamadas
+- [-] 🤖 Sección **Todos los datos**: en gran parte cubierta por la ficha (todos los atributos legibles) y *Datos crudos*. Queda: listado de todos los productos guardados (no sólo los de lo más pedido)
 - [x] Pantalla *Conexión*
-- [x] Pantalla *Más vendidos* (Top 20, precios, imágenes, envío gratis, estadísticas)
+- [x] Pantalla *Más vendidos* (Top 20, precios, imágenes, envío gratis, estadísticas) — fuera del menú hasta que ML habilite `/highlights`
 - [x] Pantalla *Tendencias* (chips clicables → búsqueda)
-- [x] Pantalla *Búsqueda y precios*
+- [x] Pantalla *Búsqueda y precios* (fuera del menú: ML bloquea la búsqueda; la ruta `/busqueda` sigue)
 - [x] Pantalla *Histórico* (lista de capturas)
 - [ ] 🤖 Paginación en búsqueda (más de 50 resultados)
 - [ ] 🤖 Exportar a CSV/Excel (ranking, búsqueda)
@@ -181,15 +181,20 @@ Reglas:
 ## Fase 8 — Diseño y UX (continuo)
 
 - [x] Base visual con tokens (claro/oscuro), layout con navegación lateral, responsive básico
-- [x] 🤖 Rediseño neumórfico premium (Stone 60 / Jet 30 / Rocket 10), glass, transiciones y hovers (2026-12-19)
-- [x] 🤖 Portada "Lo más vendido" por rubros (0 llamadas) + pantalla de rubro con ranking, búsquedas y subrubros
+- [x] 🤖 Rediseño neumórfico premium (Stone 60 / Jet 30 / Rocket 10), glass, transiciones y hovers (2026-12-19) — reemplazado por "Grafito y naranja" el 2026-12-20
+- [x] 🤖 Portada "Lo más vendido" por rubros (0 llamadas) + pantalla de rubro con ranking, búsquedas y subrubros (los rubros pasaron a la sección *Rubros*)
 - [ ] 🤖 Dashboard con movimientos (entra/sale del top, tendencias nuevas) cuando haya histórico
 - [-] 🤖 Gráficos: barras propias en CSS (subrubros); falta evolución de precio/posición
 - [x] 🤖 Identidad visual: paleta Stone/Jet/Rocket, tipografía Sora (logo: pendiente)
 - [x] 🤖 Portada sin la tarjeta "Foco" (no aportaba) (2026-12-20)
-- [-] 🤖 5 propuestas de frontend con datos reales (tablero, ficha, comparador, editorial, embudo) en un lienzo de diseño. El usuario eligió mezclar **1 (tablero) para lo general + 2 (ficha) para productos y comparación**; armadas 3 variantes de estilo de esa mezcla (Grafito y naranja / Claro profesional / Oscuro de datos), 3 pantallas cada una. 👤 Falta elegir estilo (2026-12-20)
-- [ ] 🤖 Ficha de producto completa: atributos agrupados, calidad del dato, GTIN, señales de demanda
-- [ ] 🤖 Marcar coincidencias dudosas (la búsqueda trae otro producto: "iphone 15" → cargador)
+- [x] 🤖 5 propuestas de frontend con datos reales + 3 variantes de estilo de la mezcla elegida (tablero + ficha). **Elegido: "Grafito y naranja"** (2026-12-20)
+- [x] 🤖 Aplicado a toda la app: tokens planos, menú Demanda / Productos / Datos, portada = tablero con vista rápida, sección Rubros propia. Guía en `.claude/skills/flujo-de-trabajo/ESTILO.md` (ADR 019) (2026-12-20)
+- [x] 🤖 Ficha de producto completa: características agrupadas, calidad del dato, GTIN, búsqueda y posición, "¿Conviene traerlo?", similares. Desde el tablero no gasta llamadas (2026-12-20)
+- [x] 🤖 Pantalla **Comparar** (hasta 4 productos, diferencias resaltadas, columna reservada para AliExpress); 0 llamadas (ADR 021) (2026-12-20)
+- [x] 🤖 Marcar coincidencias dudosas (`match_warning`, ADR 020): accesorio en vez del producto, sin palabras en común, falta el modelo. Con datos reales: 13 de 59 productos; filtro "Ocultar dudosos" (2026-12-20)
+- [ ] 🤖 Revisar en celular (menú, tabla, ficha) y ajustar
+- [ ] 🤖 Ordenar la tabla del tablero por columna; buscar dentro de la lista
+- [ ] 🤖 Detectar datos imposibles en fichas (p. ej. RAM mayor que la memoria interna) y marcarlos
 - [ ] 🤖 Evaluar librería de componentes / Tailwind
 - [ ] 🤖 Filtros avanzados y tablas ordenables
 
@@ -223,3 +228,4 @@ Reglas:
 | 2026-12-19 | Primer deploy en Vercel dio 500 sin mensaje en `/api/v1/session`: sin `DATABASE_URL` el backend intentaba crear `data/` en el disco de sólo lectura y se caía al importar. Corregido: el arranque ya no depende de ese directorio, `/session` y `/session/login` responden "Falta configurar… DATABASE_URL" (cerrado por defecto) y las migraciones también corren en el primer pedido si la plataforma no ejecuta el lifespan. 45 tests OK. | Conectar Neon en Vercel y redeploy. |
 | 2026-12-20 | **Publicado en Vercel** (`evaluaciondemercado.vercel.app`): variables cargadas, Neon conectada, base local copiada (0 llamadas), local y producción comparten la base. Verificado login de `goliva`, "Lo más pedido" con 59 productos, ML conectado, 0/200 llamadas. Puente OAuth apuntado al dominio real. Tareas viejas de Fase 0/1 marcadas como cumplidas. | Repaso completo del roadmap con el usuario. |
 | 2026-12-20 | Sacada la tarjeta "Foco" de la portada. 5 mockups de frontend con productos reales (0 llamadas a ML; 1 llamada al renovar tendencias vencidas). Hallazgo: 7 de las 20 búsquedas traen productos que no corresponden y hay fichas con datos imposibles. | 👤 Elegir dirección de diseño y responder las 3 decisiones del repaso. |
+| 2026-12-20 | Estilo "Grafito y naranja" aplicado a toda la app y guardado en la skill (`ESTILO.md`). Portada = tablero con vista rápida; ficha nueva; pantalla Comparar; sección Rubros. Backend: `match_warning` (coincidencia dudosa) con tests. Verificado: 46 tests, build, lint, capturas de las 4 pantallas sin errores de consola y **0 llamadas a ML**. | Repaso completo del roadmap y decisiones de próximos pasos. |

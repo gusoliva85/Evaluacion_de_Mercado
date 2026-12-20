@@ -75,3 +75,22 @@ def test_demand_fetch_then_served_from_cache(client, ml_api, store_token):
     again = client.get("/api/v1/mercadolibre/demand").json()
     assert len(ml_api.calls) == calls and again["status"] == "available"
     assert again["calls_made"] == 0
+
+
+def test_match_warning_flags_clear_mismatches():
+    from app.services.match_quality import match_warning
+
+    def named(name, brand=None):
+        return CatalogProduct(source="t", id="X", name=name, brand=brand)
+
+    w = match_warning
+    assert "accesorio (funda)" in w("samsung s23 ultra", named("Funda Spigen S23 Ultra"))
+    assert "accesorio (cargador)" in w("iphone 15", named("Cargador Tipo C iPhone 15"))
+    assert "no menciona" in w("dell tienda oficial", named("Zumbivita 30ml - Tienda oficial"))
+    assert "modelo «a35»" in w("mercedes benz a35", named("Mercedes-Benz Man Edt 100 Ml"))
+    # Coincidencias reales: no se marcan.
+    assert w("zapatillas adidas hombre", named("adidas Alphaedge Hombre", "adidas")) is None
+    assert match_warning("botines", named("Botines Kappa Termoli")) is None
+    assert match_warning("piletas", named("Pileta Estructural 3000 L")) is None
+    assert match_warning("nokia 1100 2026", named("Nokia 1100 desbloqueado")) is None
+    assert match_warning("fundas iphone", named("Funda iPhone 15 silicona")) is None

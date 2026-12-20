@@ -186,6 +186,8 @@ class DemandProduct(BaseModel):
     term_position: int
     rank_in_term: int  # orden del producto dentro de la búsqueda de ese término
     audience: str  # Hombre | Mujer | Niños | Bebés | Unisex | General
+    # Motivo si el producto quizá no es lo que se buscaba (heurística, ver match_quality).
+    match_warning: str | None = None
 
 
 class DemandOut(BaseModel):

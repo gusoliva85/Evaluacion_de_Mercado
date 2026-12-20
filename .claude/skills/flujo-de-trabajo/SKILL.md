@@ -10,6 +10,7 @@ Documentos de referencia (leer el que aplique antes de tocar código):
 - `documentacion/ARQUITECTURA.md` — capas, reglas de dependencias, ADRs.
 - `documentacion/DOCUMENTACION.md` — instalación, API, problemas comunes.
 - `documentacion/guia_apis_marketplaces.md` — endpoints y reglas de cada marketplace.
+- `.claude/skills/flujo-de-trabajo/ESTILO.md` — **guía de estilo "Grafito y naranja"**: leerla antes de tocar cualquier pantalla.
 
 ## 1. Ciclo de cada tarea
 
@@ -62,7 +63,9 @@ Documentos de referencia (leer el que aplique antes de tocar código):
 1. Carpeta `frontend/src/features/<feature>/` con `<Feature>Page.tsx` (y subcomponentes propios).
 2. Datos con `useQuery`/`useMutation` usando `mlApi`/`qk`; nunca `fetch` directo.
 3. Estado navegable (filtros, categoría, término) en la URL con `useSearchParams`.
-4. Reutilizar `components/` (`PageHeader`, `ErrorBox`, `Spinner`, `ListingTable`, `PriceStatsGrid`…). Estilos con clases de `global.css` y valores de `tokens.css`; no hardcodear colores.
+4. Seguir `ESTILO.md` (patrones: tablero con vista rápida, ficha, comparar). Reutilizar `components/` (`PageHeader`, `ErrorBox`, `Spinner`…) y las clases de `global.css` (`.kpis`, `.table-card`, `.quick`, `.spec`, `.compare-table`…) con valores de `tokens.css`; no hardcodear colores.
+   - Productos: helpers de `lib/product.ts` (agrupar atributos, GTIN, señal de demanda). Lista para comparar: `lib/compare.ts` (guarda la ficha; 0 llamadas).
+   - Si un estilo cambia, actualizar `tokens.css` **y** `ESTILO.md`.
 5. Ruta en `app/router.tsx` y entrada en `NAV` de `components/Layout.tsx`.
 
 ## 4. Verificación obligatoria

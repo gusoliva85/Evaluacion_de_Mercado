@@ -1,7 +1,8 @@
 /* =====================================================================
-   Tokens de diseño — Neumorphism "Stone / Jet / Rocket"
-   Proporción: Gallery Stone 60% (superficies) · Jet Black 30% (navegación,
-   texto, héroes) · Rocket Orange 10% (acentos, foco, datos).
+   Tokens de diseño — estilo "Grafito y naranja" (ver la skill:
+   .claude/skills/flujo-de-trabajo/ESTILO.md).
+   Fondo piedra · superficies blancas planas con línea fina · navegación y
+   paneles de detalle en grafito · naranja sólo para acento, datos y acción.
    ÚNICO lugar para colores, sombras, radios, tipografía y movimiento.
    ===================================================================== */
 :root {
@@ -9,81 +10,81 @@
   --font-sans: 'Sora Variable', 'Sora', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  /* --- Gallery Stone (60%) — más claro que el estándar --- */
-  --stone-50: #f8f7f5;
-  --stone-100: #f1efec;   /* fondo base */
-  --stone-200: #e8e5e1;
-  --stone-300: #dbd7d1;
-  --stone-shadow: 166 158 148; /* rgb de la sombra neumórfica */
+  /* --- Piedra (fondo y rellenos) --- */
+  --stone-50: #f5f3f0;    /* relleno de miniaturas y chips */
+  --stone-100: #eeebe6;   /* fondo de la app */
+  --stone-200: #e4dfd8;   /* líneas */
+  --stone-300: #d4cec5;   /* bordes de controles */
+  --stone-shadow: 120 110 98;
 
-  /* --- Jet Black (30%) --- */
-  --jet-900: #0e0e0e;
-  --jet-800: #151515;
-  --jet-700: #1f1f1f;
-  --jet-600: #2b2b2b;
-  --jet-text: #f1efec;
-  --jet-muted: #9b958d;
+  /* --- Grafito (navegación, paneles de detalle) --- */
+  --jet-900: #161616;     /* menú lateral */
+  --jet-800: #1b1b1b;     /* panel de detalle */
+  --jet-700: #262626;     /* celdas dentro del panel */
+  --jet-600: #2a2a2a;     /* ítem activo del menú */
+  --jet-text: #edeae5;
+  --jet-muted: #a8a39b;
 
-  /* --- Rocket Orange (10%) — vivo y fuerte --- */
-  --rocket: #ff5a0a;        /* acentos, botones, brillo */
-  --rocket-hot: #ff7a1a;
-  --rocket-data: #ea4c00;   /* marcas de datos sobre stone (contraste ≥ 3:1 validado) */
-  --rocket-glow: rgb(255 90 10 / 45%);
-  --rocket-soft: rgb(255 90 10 / 10%);
-  --rocket-gradient: linear-gradient(135deg, #ff8a2a 0%, #ff5a0a 45%, #ff3d00 100%);
+  /* --- Naranja (acento) --- */
+  --rocket: #ff5a1f;      /* botón principal, barras, marca */
+  --rocket-hot: #ff7a45;  /* acento sobre grafito */
+  --rocket-data: #c2410c; /* texto naranja sobre claro (≥ 4.5:1) */
+  --rocket-glow: rgb(255 90 31 / 35%);
+  --rocket-soft: #fff1e9; /* fila seleccionada, resaltado de diferencias */
+  --rocket-gradient: var(--rocket); /* compatibilidad: el estilo es plano */
 
   /* --- Semánticos --- */
   --c-bg: var(--stone-100);
-  --c-surface: var(--stone-100);
-  --c-surface-2: var(--stone-200);
-  --c-border: rgb(var(--stone-shadow) / 22%);
-  --c-text: #161616;
-  --c-text-muted: #645e57;  /* ≥ 4.5:1 sobre stone-100 */
+  --c-surface: #ffffff;
+  --c-surface-2: var(--stone-50);
+  --c-border: var(--stone-200);
+  --c-control-border: var(--stone-300);
+  --c-text: #1b1b1b;
+  --c-text-muted: #6b655c;  /* ≥ 4.5:1 sobre blanco y piedra */
   --c-primary: var(--rocket);
   --c-primary-contrast: var(--jet-900);
-  --c-success: #17803d;
-  --c-warning: #9a5b00;
-  --c-warning-bg: #fbefd9;
+  --c-success: #15803d;
+  --c-warning: #b45309;
+  --c-warning-bg: #fff7ed;
   --c-danger: #b3261e;
   --c-danger-bg: #f9e3df;
 
-  /* --- Neumorphism (suave: sólo tarjetas principales, botones y campos) --- */
-  --neu-raised: 6px 6px 16px rgb(var(--stone-shadow) / 26%), -6px -6px 16px rgb(255 255 255 / 80%);
-  --neu-raised-hover: 9px 9px 22px rgb(var(--stone-shadow) / 32%), -8px -8px 20px rgb(255 255 255 / 90%);
-  --neu-raised-sm: 3px 3px 8px rgb(var(--stone-shadow) / 24%), -3px -3px 8px rgb(255 255 255 / 80%);
-  --neu-inset: inset 2px 2px 5px rgb(var(--stone-shadow) / 26%), inset -2px -2px 5px rgb(255 255 255 / 80%);
-  --neu-inset-sm: inset 1px 1px 3px rgb(var(--stone-shadow) / 24%), inset -1px -1px 3px rgb(255 255 255 / 70%);
-  /* Superficie plana para elementos secundarios (sin efecto) */
-  --flat-fill: rgb(var(--stone-shadow) / 11%);
-  --flat-fill-hover: rgb(var(--stone-shadow) / 17%);
-  --hairline: 1px solid rgb(var(--stone-shadow) / 22%);
-  --glow-rocket: 0 0 0 1px rgb(255 90 10 / 35%), 0 10px 30px -6px var(--rocket-glow);
+  /* --- Relieve: plano. Se conservan los nombres para no romper componentes --- */
+  --neu-raised: none;
+  --neu-raised-hover: 0 6px 18px -10px rgb(0 0 0 / 18%);
+  --neu-raised-sm: none;
+  --neu-inset: none;
+  --neu-inset-sm: none;
+  --flat-fill: var(--stone-50);
+  --flat-fill-hover: #ece8e2;
+  --hairline: 1px solid var(--c-border);
+  --glow-rocket: 0 0 0 1px rgb(255 90 31 / 45%);
 
-  /* --- Glass --- */
-  --glass-light: rgb(248 247 245 / 62%);
-  --glass-dark: rgb(21 21 21 / 72%);
-  --glass-blur: blur(18px) saturate(160%);
+  /* --- Glass (sólo tooltips) --- */
+  --glass-light: rgb(255 255 255 / 92%);
+  --glass-dark: rgb(22 22 22 / 92%);
+  --glass-blur: blur(10px);
 
   /* --- Espaciado / radios --- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
+  --space-5: 20px;
   --space-6: 32px;
   --space-7: 48px;
-  --radius-sm: 12px;
-  --radius-md: 20px;
-  --radius-lg: 28px;
+  --radius-sm: 10px;   /* botones, campos, miniaturas */
+  --radius-md: 14px;   /* tarjetas y paneles */
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-sm: var(--neu-raised-sm);
+  --shadow-sm: none;
 
-  /* --- Movimiento --- */
+  /* --- Movimiento (sobrio) --- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 160ms;
-  --dur: 280ms;
-  --dur-slow: 600ms;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
 
-  --sidebar-w: 248px;
+  --sidebar-w: 232px;
 }

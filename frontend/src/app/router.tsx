@@ -11,13 +11,17 @@ import { ConnectionPage } from '@/features/connection/ConnectionPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { SearchPage } from '@/features/search/SearchPage'
 import { TrendsPage } from '@/features/trends/TrendsPage'
+import { RubrosPage } from '@/features/rubros/RubrosPage'
+import { ComparePage } from '@/features/compare/ComparePage'
 
 export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'rubros', element: <RubrosPage /> },
       { path: 'rubros/:id', element: <RubroPage /> },
+      { path: 'comparar', element: <ComparePage /> },
       { path: 'catalogo', element: <CatalogPage /> },
       { path: 'catalogo/:id', element: <ProductPage /> },
       { path: 'categorias', element: <CategoriesPage /> },

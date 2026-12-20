@@ -132,10 +132,10 @@ frontend/src/
 │   ├── types.ts          # espejo de backend/app/schemas (mantener sincronizado)
 │   └── endpoints.ts      # funciones por recurso + claves de cache (qk)
 ├── components/           # UI reutilizable y "tonta" (Layout, tablas, feedback…)
-├── features/             # una carpeta por pantalla/dominio (connection, bestsellers, trends, search, history, categories)
-├── lib/                  # utilidades puras (formato de moneda/fechas)
+├── features/             # una carpeta por pantalla (home=tablero, demand, catalog=ficha, compare, rubros, rubro, trends, …)
+├── lib/                  # utilidades puras: format, product (agrupar atributos, GTIN), compare (lista local)
 └── styles/
-    ├── tokens.css        # colores, tipografía, espacios, radios (tema claro/oscuro)
+    ├── tokens.css        # colores, tipografía, espacios, radios (estilo "Grafito y naranja", ver ESTILO.md)
     └── global.css        # clases base
 ```
 
@@ -187,6 +187,9 @@ Principios:
 | 016 | 2026-12-19 | Tope diario de llamadas reales a ML en BD, con incremento atómico (`UPDATE … count + 1`) antes de cada intento | La cuota de ML es escasa: un límite duro que vale para toda la plataforma (instancias, pestañas, usuarios) |
 | 017 | 2026-12-19 | Postgres con driver **pg8000** (Python puro), migraciones automáticas al arrancar con `pg_advisory_xact_lock`, y **local y producción comparten la misma base** | Sin binarios nativos en Vercel; el lock por transacción funciona detrás del pooler de Neon. Una sola base evita que el refresh token de ML (de un solo uso) se pise entre dos copias y no duplica llamadas |
 | 018 | 2026-12-19 | La página puente de OAuth decide el destino por el prefijo del `state` (`p.` = producción) | Un único Redirect URI en DevCenter para local y producción, sin volver a tocar la app de ML |
+| 019 | 2026-12-20 | Estilo **"Grafito y naranja"** (reemplaza al neumórfico del ADR 011): superficies blancas planas sobre piedra, menú y paneles de detalle en grafito, naranja sólo como acento. Patrones: tablero con vista rápida, ficha, comparar. Guía en `.claude/skills/flujo-de-trabajo/ESTILO.md` | Elegido por el usuario entre 5 propuestas y 3 variantes con datos reales; prioriza leer y comparar datos |
+| 020 | 2026-12-20 | **Coincidencia dudosa** calculada en el backend (`services/match_quality.py`, heurística pura con tests) y enviada como `match_warning` en cada producto de "lo más pedido" | Una búsqueda puede traer otro producto ("iphone 15" → cargador); marcarlo evita decisiones sobre datos equivocados. Vive en el backend para que sea testeable y las reglas sean únicas |
+| 021 | 2026-12-20 | La lista para **comparar** se guarda en el navegador (`localStorage`) con la ficha completa de cada producto; la ficha usa los datos de "lo más pedido" si ya están cargados | Comparar y abrir fichas desde el tablero no gasta llamadas a ML. Al sumar Candidatos (compartidos entre los 2 usuarios) pasará a la base |
 | 010 | 2026-12-18 | Caché de respuestas crudas en BD (`api_responses`) dentro del cliente HTTP del conector, con vencimiento por tipo de recurso y caché negativa de 403/404. El conector la usa vía el protocolo `ResponseCache` (sin depender de la BD) | Las llamadas a ML son limitadas: cada dato se pide con la frecuencia con la que cambia. Además deja un registro consultable de todo lo que devuelve la API |
 | 009 | 2026-12-16 | Redirect URI = página puente estática en GitHub Pages (rama `gh-pages`) que reenvía `code`/`state` al frontend local | ML rechaza `localhost`; sin costo ni servidor propio. Reemplazable por el callback del backend al desplegar con HTTPS |
 | 007 | 2026-12-05 | Persistir cada consulta como snapshot fechado | Las APIs no dan histórico; lo necesitamos para ver evolución |

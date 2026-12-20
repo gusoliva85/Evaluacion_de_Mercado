@@ -1,20 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
 import type { DemandProduct } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
+import { compareStore, useCompare } from '@/lib/compare'
+import { demandSignal, keyAttributes } from '@/lib/product'
 
 const AUDIENCES = ['Hombre', 'Mujer', 'Niños', 'Bebés', 'Unisex', 'General'] as const
-
-/** Rangos de precio (ARS). Se completan solos cuando ML informe precios. */
-const PRICE_RANGES: { label: string; max: number }[] = [
-  { label: 'Hasta $20.000', max: 20_000 },
-  { label: '$20.000 – $60.000', max: 60_000 },
-  { label: '$60.000 – $150.000', max: 150_000 },
-  { label: 'Más de $150.000', max: Infinity },
-]
 
 interface Props {
   /** null = general (todo Argentina) */
@@ -24,7 +18,7 @@ interface Props {
   autoFetch?: boolean
 }
 
-/** Productos más pedidos: términos más buscados → productos de catálogo de cada término.
+/** Lo más pedido: términos más buscados → productos de catálogo, en tabla con vista rápida.
  *  Por defecto sólo lee lo guardado (0 llamadas a ML). */
 export function DemandSection({ categoryId, title, autoFetch = false }: Props) {
   const qc = useQueryClient()
@@ -36,6 +30,8 @@ export function DemandSection({ categoryId, title, autoFetch = false }: Props) {
     onSettled: () => qc.invalidateQueries({ queryKey: qk.usage }),
   })
   const [audience, setAudience] = useState<string>('Todos')
+  const [hideDoubtful, setHideDoubtful] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const d = demand.data
   const missing = d ? d.terms_total - d.terms_ready : 0
@@ -58,99 +54,145 @@ export function DemandSection({ categoryId, title, autoFetch = false }: Props) {
     if (ok) build.mutate()
   }
 
+  const products = useMemo(() => d?.products ?? [], [d])
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
-    for (const p of d?.products ?? []) c[p.audience] = (c[p.audience] ?? 0) + 1
+    for (const p of products) c[p.audience] = (c[p.audience] ?? 0) + 1
     return c
-  }, [d])
-  const shown = (d?.products ?? []).filter((p) => audience === 'Todos' || p.audience === audience)
-  const withPrice = (d?.products ?? []).filter((p) => p.product.price)
+  }, [products])
+  const doubtful = products.filter((p) => p.match_warning).length
+  const shown = products.filter((p) => (audience === 'Todos' || p.audience === audience) && !(hideDoubtful && p.match_warning))
+  const selected = shown.find((p) => p.product.id === selectedId) ?? shown[0]
+  const withPrice = products.filter((p) => p.product.price).length
 
   return (
-    <section className="card stack-sm">
+    <section className="stack">
       <div className="spread">
-        <div className="section-title">
-          <Icon name="trophy" /><h2>{title}</h2>
-          <span className="muted">según lo más buscado · no son ventas</span>
+        <div className="section-title"><h2>{title}</h2><span className="muted">según lo más buscado · no son ventas</span></div>
+        <div className="row">
+          {products.length > 0 && (
+            <>
+              <div className="seg" role="tablist" aria-label="Público">
+                {['Todos', ...AUDIENCES].filter((a) => a === 'Todos' || counts[a]).map((a) => (
+                  <button key={a} role="tab" aria-selected={audience === a} className={`seg-btn${audience === a ? ' on' : ''}`} onClick={() => setAudience(a)}>
+                    {a} <span className="seg-n">{a === 'Todos' ? products.length : counts[a]}</span>
+                  </button>
+                ))}
+              </div>
+              {doubtful > 0 && (
+                <label className="check"><input type="checkbox" checked={hideDoubtful} onChange={(e) => setHideDoubtful(e.target.checked)} /> Ocultar dudosos</label>
+              )}
+            </>
+          )}
+          {incomplete && !autoFetch && (
+            <button className="btn btn-primary" onClick={askBuild} disabled={build.isPending}>
+              <Icon name="download" size={16} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing} llamadas)`}
+            </button>
+          )}
         </div>
-        {incomplete && !autoFetch && (
-          <button className="btn btn-primary" onClick={askBuild} disabled={build.isPending}>
-            <Icon name="download" size={16} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing} llamadas)`}
-          </button>
-        )}
       </div>
 
       {(demand.isLoading || build.isPending) && <Spinner label={build.isPending ? 'Pidiendo productos a Mercado Libre…' : 'Cargando…'} />}
       <ErrorBox error={demand.error ?? build.error} />
-
-      {d?.status === 'blocked' && (
-        <div className="muted">Mercado Libre no habilita las tendencias de búsqueda para este rubro.</div>
-      )}
+      {d?.status === 'blocked' && <div className="note">Mercado Libre no habilita las tendencias de búsqueda para este rubro.</div>}
       {d && d.status === 'pending' && !build.isPending && (
-        <div className="empty">Todavía no hay productos guardados para esta lista.</div>
+        <div className="card empty">Todavía no hay productos guardados para esta lista.</div>
       )}
 
-      {d && d.products.length > 0 && (
+      {d && products.length > 0 && (
         <>
-          <div className="muted small">
-            {d.products.length} productos de {d.terms_ready} de {d.terms_total} términos más buscados
-            {d.status === 'partial' && ' · lista incompleta'}. Cada producto muestra el término que lo trajo.
+          <div className="kpis">
+            <Kpi label="Búsquedas analizadas" value={`${d.terms_ready}`} sub={`de ${d.terms_total} más buscadas`} />
+            <Kpi label="Productos de catálogo" value={`${products.length}`} sub="sin repetidos" />
+            <Kpi label="Coincidencia dudosa" value={`${doubtful}`} sub="la búsqueda trajo otra cosa" tone={doubtful ? 'warn' : undefined} />
+            <Kpi label="Precio de venta" value={withPrice ? `${withPrice}` : '—'} sub={withPrice ? 'productos con precio' : 'ML no lo informa todavía'} tone={withPrice ? undefined : 'off'} />
           </div>
-          <div className="seg" role="tablist" aria-label="Público">
-            {['Todos', ...AUDIENCES].filter((a) => a === 'Todos' || counts[a]).map((a) => (
-              <button key={a} role="tab" aria-selected={audience === a} className={`seg-btn${audience === a ? ' on' : ''}`} onClick={() => setAudience(a)}>
-                {a} <span className="seg-n">{a === 'Todos' ? d.products.length : counts[a]}</span>
-              </button>
-            ))}
+
+          <div className="board">
+            <div className="board-main table-card">
+              <table className="table">
+                <thead><tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Producto</th>
+                  <th scope="col">Búsqueda que lo trae</th>
+                  <th scope="col">Público</th>
+                  <th scope="col">Señal de demanda</th>
+                </tr></thead>
+                <tbody>
+                  {shown.map((p) => (
+                    <Row key={p.product.id} p={p} total={d.terms_total} selected={p === selected} onSelect={() => setSelectedId(p.product.id)} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {selected && <QuickView p={selected} />}
           </div>
-          <div className="grid-cards">
-            {shown.map((p, i) => <DemandCard key={p.product.id} p={p} index={i} />)}
-          </div>
-          <PriceRanges products={withPrice} total={d.products.length} />
         </>
       )}
     </section>
   )
 }
 
-function DemandCard({ p, index }: { p: DemandProduct; index: number }) {
-  const pic = p.product.pictures[0]
+function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: 'warn' | 'good' | 'off' }) {
   return (
-    <Link to={`/catalogo/${p.product.id}`} className="card product-card demand-card" style={{ animationDelay: `${Math.min(index, 12) * 30}ms` }}>
-      <span className="demand-rank" title="Posición del término en lo más buscado">#{p.term_position}</span>
-      {pic ? <img src={pic} alt="" loading="lazy" /> : <div className="thumb" />}
-      <div className="name">{p.product.name}</div>
-      <div className="row small">
-        {p.product.brand && <span className="badge">{p.product.brand}</span>}
-        {p.audience !== 'General' && <span className="badge">{p.audience}</span>}
-      </div>
-      <div className="muted small">por la búsqueda «{p.term}»</div>
-    </Link>
+    <div className="kpi">
+      <div className="label">{label}</div>
+      <div className={`value${tone ? ` ${tone}` : ''}`}>{value}</div>
+      <div className="sub">{sub}</div>
+    </div>
   )
 }
 
-function PriceRanges({ products, total }: { products: DemandProduct[]; total: number }) {
-  if (products.length === 0) {
-    return (
-      <div className="note small">
-        <b>Por rango de precio:</b> Mercado Libre no nos informa precios todavía (el catálogo viene sin precio y la
-        búsqueda de publicaciones está bloqueada). Los {total} productos se agrupan acá solos cuando lo habiliten.
-      </div>
-    )
-  }
-  const groups = PRICE_RANGES.map((r, i) => ({
-    ...r,
-    items: products.filter((p) => {
-      const v = Number(p.product.price ?? 0)
-      return v <= r.max && v > (i === 0 ? -Infinity : PRICE_RANGES[i - 1].max)
-    }),
-  }))
+function Row({ p, total, selected, onSelect }: { p: DemandProduct; total: number; selected: boolean; onSelect: () => void }) {
+  const navigate = useNavigate()
+  const pic = p.product.pictures[0]
   return (
-    <div className="stack-sm">
-      <h3>Por rango de precio</h3>
-      {groups.map((g) => g.items.length > 0 && (
-        <div key={g.label} className="small"><b>{g.label}</b> · {g.items.map((p) => p.product.name).join(' · ')}</div>
-      ))}
-    </div>
+    <tr className={`clickable${selected ? ' sel' : ''}`} onClick={onSelect}
+      onDoubleClick={() => navigate(`/catalogo/${p.product.id}`, { state: { item: p } })}>
+      <td className="pos-cell">{String(p.term_position).padStart(2, '0')}</td>
+      <th scope="row">
+        <div className="prod-cell">
+          {pic ? <img className="thumb" src={pic} alt="" loading="lazy" /> : <div className="thumb" />}
+          <div>
+            <button className="link-btn prod-name" onClick={onSelect} aria-pressed={selected}>{p.product.name}</button>
+            {p.match_warning && <div className="warn-line">Dudoso: {p.match_warning}</div>}
+          </div>
+        </div>
+      </th>
+      <td>{p.term}</td>
+      <td>{p.audience}</td>
+      <td><div className={`signal${p.match_warning ? ' dim' : ''}`} title={`Término n.º ${p.term_position} de ${total}`}><div style={{ width: `${demandSignal(p.term_position, total)}%` }} /></div></td>
+    </tr>
+  )
+}
+
+function QuickView({ p }: { p: DemandProduct }) {
+  const compare = useCompare()
+  const inCompare = compare.some((c) => c.product.id === p.product.id)
+  const pic = p.product.pictures[0]
+  const attrs = keyAttributes(p.product, 6)
+  return (
+    <aside className="quick" aria-label="Vista rápida">
+      <div className="eyebrow-row"><span>Vista rápida</span><span>{p.product.domain_id?.replace(/^MLA-/, '').replace(/_/g, ' ') ?? ''}</span></div>
+      <div className="pic">{pic ? <img src={pic} alt={p.product.name} /> : <span className="muted">Sin foto</span>}</div>
+      <h3>{p.product.name}</h3>
+      {p.match_warning && <div className="warn-line">⚠ {p.match_warning}</div>}
+      {attrs.length > 0 && (
+        <div className="cells">
+          {attrs.map((a) => <div key={a.id}><div className="k">{a.name}</div><div className="v" title={a.value ?? ''}>{a.value}</div></div>)}
+        </div>
+      )}
+      <div className="foot">
+        Búsqueda: <b>«{p.term}»</b> · puesto {p.term_position}<br />
+        Precio en ML: <b>{p.product.price ? `$ ${Number(p.product.price).toLocaleString('es-AR')}` : '[sin dato]'}</b><br />
+        Costo importado: <b>[falta AliExpress]</b>
+      </div>
+      <div className="row">
+        <Link className="btn btn-primary btn-block" to={`/catalogo/${p.product.id}`} state={{ item: p }}>Abrir ficha</Link>
+        <button className="btn btn-ghost-dark btn-block" onClick={() => (inCompare ? compareStore.remove(p.product.id) : compareStore.add(p))}>
+          {inCompare ? '✓ En comparar' : '+ Comparar'}
+        </button>
+      </div>
+    </aside>
   )
 }

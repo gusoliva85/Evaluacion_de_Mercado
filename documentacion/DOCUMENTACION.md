@@ -244,7 +244,7 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/trends?category_id=&refresh=false` | Tendencias + snapshot (reutiliza captura < 24 h salvo `refresh=true`) |
 | GET | `/mercadolibre/search?q=&category_id=&sort=&limit=&offset=` | Resultados + `price_stats` |
 | GET | `/mercadolibre/listings/{id}?entity_type=ITEM\|PRODUCT` | Detalle + snapshot de precio |
-| GET | `/mercadolibre/demand?category_id=&fetch=false` | Productos más pedidos (búsquedas→catálogo). `fetch=false`: sólo guardado (0 llamadas); `fetch=true`: baja lo que falte (20 términos general / 5 por rubro). Devuelve `status`, `source`, `terms_ready/total`, `calls_made` |
+| GET | `/mercadolibre/demand?category_id=&fetch=false` | Productos más pedidos (búsquedas→catálogo). `fetch=false`: sólo guardado (0 llamadas); `fetch=true`: baja lo que falte (20 términos general / 5 por rubro). Devuelve `status`, `source`, `terms_ready/total`, `calls_made`; cada producto trae `match_warning` (motivo si la búsqueda trajo otra cosa, o `null`) |
 | GET | `/mercadolibre/overview` | Portada por rubros, armada **sólo con datos guardados** (nunca llama a ML) |
 | POST | `/mercadolibre/rubros/{id}/download` | Descarga lo que falte de un rubro (detalle, tendencias, más vendidos) |
 | GET | `/mercadolibre/snapshots?category_id=` | Capturas guardadas |
@@ -296,6 +296,7 @@ npm run lint        # oxlint
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-20 | Nuevo frontend con estilo "Grafito y naranja": portada = tablero (tabla + vista rápida), ficha de producto con características agrupadas y "¿Conviene traerlo?", pantalla **Comparar** (hasta 4, sin llamadas), sección **Rubros** propia. Aviso de *coincidencia dudosa* (`match_warning`). Publicado en Vercel con Neon compartida. |
 | 2026-12-19 | Listo para publicar en Vercel: login de 2 usuarios, cabecera anti-CSRF, cierre por defecto en producción, Postgres (Neon) con migraciones automáticas, script de copia de la base local, tope diario de llamadas a ML con contador en el menú, cabeceras de seguridad. Se quitó `/auth/mercadolibre/callback` (no se usaba). |
 | 2026-12-19 | "Lo más pedido" a nivel producto: portada general (20 términos) y por rubro (5), división por público y por rango de precio (pendiente de precios). Neumorphism suavizado. |
 | 2026-12-19 | Rediseño neumórfico (Stone/Jet/Rocket). Nueva portada "Lo más vendido" por rubros (0 llamadas) y pantalla de rubro. |

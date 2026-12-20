@@ -187,6 +187,8 @@ export interface DemandProduct {
   term_position: number
   rank_in_term: number
   audience: string
+  /** Motivo si el producto quizá no es lo buscado (heurística del backend). */
+  match_warning: string | null
 }
 
 export interface Demand {
