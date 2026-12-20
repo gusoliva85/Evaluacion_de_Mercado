@@ -186,6 +186,10 @@ Reglas:
 - [ ] 🤖 Dashboard con movimientos (entra/sale del top, tendencias nuevas) cuando haya histórico
 - [-] 🤖 Gráficos: barras propias en CSS (subrubros); falta evolución de precio/posición
 - [x] 🤖 Identidad visual: paleta Stone/Jet/Rocket, tipografía Sora (logo: pendiente)
+- [x] 🤖 Portada sin la tarjeta "Foco" (no aportaba) (2026-12-20)
+- [-] 🤖 5 propuestas de frontend con datos reales (tablero, ficha, comparador, editorial, embudo) en un lienzo de diseño; 👤 falta elegir dirección (2026-12-20)
+- [ ] 🤖 Ficha de producto completa: atributos agrupados, calidad del dato, GTIN, señales de demanda
+- [ ] 🤖 Marcar coincidencias dudosas (la búsqueda trae otro producto: "iphone 15" → cargador)
 - [ ] 🤖 Evaluar librería de componentes / Tailwind
 - [ ] 🤖 Filtros avanzados y tablas ordenables
 
@@ -218,3 +222,4 @@ Reglas:
 | 2026-12-19 | Preparado para Vercel: login de 2 usuarios, anti-CSRF, cerrado por defecto, Postgres (pg8000) con migraciones automáticas, copia de la base local (0 llamadas), tope diario de 200 llamadas a ML con contador en el menú, CSP/HSTS, puente OAuth con prefijo `p.`. Probado con Postgres 17 real: migraciones, copia idempotente, 4 arranques simultáneos, tope con 60 pedidos concurrentes (pasaron exactamente 25 de 25), y la app compilada por HTTPS en modo producción (login, portada, rubro, cierre de sesión; 0 errores de consola; 0 llamadas a ML). Se detectó y corrigió: `scope` del token > 255 caracteres (pasa a texto), hash con `$` mal interpretado por el shell, `queryClient.clear()` que trababa el login. 43 tests OK. | 👤 Crear proyecto y base en Vercel (DOCUMENTACION §10). |
 | 2026-12-19 | Primer deploy en Vercel dio 500 sin mensaje en `/api/v1/session`: sin `DATABASE_URL` el backend intentaba crear `data/` en el disco de sólo lectura y se caía al importar. Corregido: el arranque ya no depende de ese directorio, `/session` y `/session/login` responden "Falta configurar… DATABASE_URL" (cerrado por defecto) y las migraciones también corren en el primer pedido si la plataforma no ejecuta el lifespan. 45 tests OK. | Conectar Neon en Vercel y redeploy. |
 | 2026-12-20 | **Publicado en Vercel** (`evaluaciondemercado.vercel.app`): variables cargadas, Neon conectada, base local copiada (0 llamadas), local y producción comparten la base. Verificado login de `goliva`, "Lo más pedido" con 59 productos, ML conectado, 0/200 llamadas. Puente OAuth apuntado al dominio real. Tareas viejas de Fase 0/1 marcadas como cumplidas. | Repaso completo del roadmap con el usuario. |
+| 2026-12-20 | Sacada la tarjeta "Foco" de la portada. 5 mockups de frontend con productos reales (0 llamadas a ML; 1 llamada al renovar tendencias vencidas). Hallazgo: 7 de las 20 búsquedas traen productos que no corresponden y hay fichas con datos imposibles. | 👤 Elegir dirección de diseño y responder las 3 decisiones del repaso. |

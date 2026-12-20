@@ -5,7 +5,6 @@ import { mlApi, qk } from '@/api/endpoints'
 import type { Overview, RubroSummary } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
-import { PageHeader } from '@/components/PageHeader'
 import { DemandSection } from '@/features/demand/DemandSection'
 import { RubroCard } from '@/features/home/RubroCard'
 import { useCountUp } from '@/lib/useCountUp'
@@ -90,11 +89,6 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Foco"
-        title="Lo más pedido"
-        subtitle="Qué productos busca y compra la gente en Mercado Libre Argentina, en general y por rubro: el punto de partida para decidir qué importar. Esta pantalla lee sólo datos ya descargados; nada se pide a ML sin que lo confirmes."
-      />
       <div className="stack">
         <section className="hero">
           <div className="eyebrow" style={{ color: 'var(--rocket)', fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 600 }}>Mercado Libre Argentina</div>
