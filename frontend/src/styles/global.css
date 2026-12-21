@@ -711,10 +711,6 @@ tr.is-open > * { border-bottom-color: transparent; }
 .ask-card p { margin: 0; max-width: 62ch; }
 .ask-card .btn { grid-column: 2; justify-self: start; }
 .vt-term-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; font-weight: 600; background: var(--c-surface); border: var(--hairline); border-radius: var(--radius-md); padding: 10px 12px; }
-/* Búsqueda genérica: tarjeta de categoría, no producto */
-.vt-generic-pic { background: var(--stone-50); color: var(--rocket-data); gap: 6px; align-content: center; }
-.vt-generic-kw { font-size: 20px; font-weight: 600; color: var(--c-text); text-transform: capitalize; }
-.vt-generic-text { margin: 0; font-size: 13px; color: var(--c-text-muted); line-height: 1.45; }
 
 /* Tendencias: qué se mueve (tarjetas en alza, oportunidades, movimientos, ranking) */
 .vt-kpis dd.good { color: #86efac; }

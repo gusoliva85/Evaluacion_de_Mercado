@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
-import type { DemandProduct, GenericTerm } from '@/api/types'
+import type { DemandProduct } from '@/api/types'
 import { CandidateButton } from '@/components/CandidateButton'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
@@ -43,7 +43,7 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
   })
   const [audience, setAudience] = useState<string>('Todos')
   const [hideDoubtful, setHideDoubtful] = useState(false)
-  const [onePerTerm, setOnePerTerm] = useState(categoryId === null)
+  const [onePerTerm, setOnePerTerm] = useState(true)
   const [term, setTerm] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('rank')
   const gridRef = useRef<HTMLDivElement>(null)
@@ -77,14 +77,6 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
       ? a.term.localeCompare(b.term, 'es') || a.rank_in_term - b.rank_in_term
       : a.term_position - b.term_position || a.rank_in_term - b.rank_in_term,
   )
-
-  // Búsquedas genéricas ("celulares"): tarjeta de categoría intercalada por puesto, no productos.
-  const generic = audience === 'Todos' && !term && sort === 'rank' ? (d?.generic_terms ?? []) : []
-  type Tile = { kind: 'product'; pos: number; p: DemandProduct } | { kind: 'generic'; pos: number; g: GenericTerm }
-  const tiles: Tile[] = [
-    ...shown.map((p): Tile => ({ kind: 'product', pos: p.term_position, p })),
-    ...generic.map((g): Tile => ({ kind: 'generic', pos: g.term_position, g })),
-  ].sort((a, b) => (sort === 'rank' ? a.pos - b.pos : 0))
 
   const pickTerm = (t: string | null) => {
     setTerm(t)
@@ -185,11 +177,11 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
 
           {/* 4 · Grilla de tarjetas. */}
           <div className="vt-grid" ref={gridRef}>
-            {tiles.map((t) => t.kind === 'generic'
-              ? <GenericCard key={`g-${t.g.keyword}`} g={t.g} here={categoryId} />
-              : <Card key={t.p.product.id} p={t.p} total={d.terms_total} more={term || !onePerTerm ? 0 : perTerm(t.p.term)} onMore={() => pickTerm(t.p.term)} />)}
+            {shown.map((p) => (
+              <Card key={p.product.id} p={p} total={d.terms_total} more={term || !onePerTerm ? 0 : perTerm(p.term)} onMore={() => pickTerm(p.term)} />
+            ))}
           </div>
-          {tiles.length === 0 && <div className="card empty">No hay productos con estos filtros.</div>}
+          {shown.length === 0 && <div className="card empty">No hay productos con estos filtros.</div>}
 
           {d.terms_outside.length > 0 && (
             <p className="muted small">
@@ -209,30 +201,6 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
         </>
       )}
     </section>
-  )
-}
-
-/** Búsqueda genérica ("celulares"): ML no dice qué modelo y su buscador sólo traería fichas con esa
- *  palabra en el nombre ("Celulares LG"). Se muestra como acceso a la categoría, no como producto. */
-function GenericCard({ g, here }: { g: GenericTerm; here: string | null }) {
-  const elsewhere = g.category_id && g.category_id !== here
-  return (
-    <article className="vt-card vt-generic">
-      <div className="vt-pic vt-generic-pic">
-        <span className={`vt-badge${g.term_position <= 3 ? ' top' : ''}`}>{trendBadge(g.term_position, g.term_group)}</span>
-        <Icon name="layers" size={34} />
-        <span className="vt-generic-kw">«{g.keyword}»</span>
-      </div>
-      <div className="vt-body">
-        <span className="vt-meta">Búsqueda genérica · {g.category_name ?? g.domain_name}</span>
-        <p className="vt-generic-text">La gente busca el tipo de producto, sin marca ni modelo. Los modelos más buscados están en su categoría.</p>
-        <div className="vt-bottom">
-          {elsewhere
-            ? <Link className="btn btn-dark btn-sm" to={`/?cat=${g.category_id}`}>Ver {g.category_name} →</Link>
-            : <span className="muted small">Los modelos de esta categoría están en las otras tarjetas.</span>}
-        </div>
-      </div>
-    </article>
   )
 }
 

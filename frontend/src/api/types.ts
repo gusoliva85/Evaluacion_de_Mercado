@@ -216,16 +216,6 @@ export interface DemandProduct {
   match_warning: string | null
 }
 
-/** Búsqueda que nombra un tipo de producto sin decir cuál ("celulares"): acceso a su categoría. */
-export interface GenericTerm {
-  keyword: string
-  term_position: number
-  term_group: TrendGroup
-  domain_name: string | null
-  category_id: string | null
-  category_name: string | null
-}
-
 export interface Demand {
   category_id: string | null
   category_name: string | null
@@ -238,7 +228,6 @@ export interface Demand {
   /** Llamadas a ML (aprox.) para completar lo que falta / para actualizar todo. */
   calls_to_complete: number
   calls_to_refresh: number
-  generic_terms: GenericTerm[]
   terms_captured_at: string | null
   products: DemandProduct[]
   calls_made: number

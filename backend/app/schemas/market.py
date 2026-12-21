@@ -266,18 +266,6 @@ class DemandProduct(BaseModel):
     match_warning: str | None = None
 
 
-class GenericTerm(BaseModel):
-    """Búsqueda que nombra un tipo de producto sin decir cuál ("celulares"): se muestra como
-    acceso a su categoría, no con productos elegidos al azar por el buscador."""
-
-    keyword: str
-    term_position: int
-    term_group: TrendGroup = "desired"
-    domain_name: str | None = None
-    category_id: str | None = None
-    category_name: str | None = None
-
-
 class DemandOut(BaseModel):
     category_id: str | None
     category_name: str | None
@@ -292,7 +280,6 @@ class DemandOut(BaseModel):
     # Cuánto costaría (aprox., en llamadas a ML) completar lo que falta o actualizar todo.
     calls_to_complete: int = 0
     calls_to_refresh: int = 0
-    generic_terms: list[GenericTerm] = []
     terms_captured_at: datetime | None = None  # cuándo se bajaron los términos de ML
     products: list[DemandProduct]
     calls_made: int = 0

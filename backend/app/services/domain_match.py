@@ -70,17 +70,6 @@ def pick_domain(keyword: str, predictions: list[DomainPrediction]) -> DomainPred
     return best
 
 
-def is_generic(keyword: str, domain: DomainPrediction | None) -> bool:
-    """La búsqueda es el nombre del tipo de producto ("celulares", "notebook", "heladera"): no
-    dice qué modelo. Buscarla en el catálogo trae fichas que tienen esa palabra en el nombre
-    ("Celulares LG", "Celulares Doogee B10"), no las más pedidas: no se muestran como productos."""
-    if domain is None or _has_model(keyword):
-        return False
-    wanted = words(keyword)
-    hits, _ = _score(keyword, domain.domain_name or domain.category_name)
-    return bool(wanted) and hits == len(wanted)
-
-
 def resolve_domains(
     predictions: dict[str, list[DomainPrediction]],
 ) -> dict[str, DomainPrediction | None]:
