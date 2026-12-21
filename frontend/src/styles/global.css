@@ -648,3 +648,29 @@ tr.is-open > * { border-bottom-color: transparent; }
 .lb-pending > svg { color: var(--c-text-muted); }
 .lb-pending p { margin: 4px 0 0; }
 @media (max-width: 760px) { .lb-pending { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Más vendidos cargados a mano (ver ESTILO.md › Más vendidos) ---------- */
+.bs-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.lb-item-n.stale { color: var(--c-warning); font-weight: 600; }
+.lb-index-foot .row { flex-direction: column; align-items: stretch; }
+.lb-index-foot .field, .lb-index-foot .select { width: 100%; }
+.bs-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bs-table .prod-name { color: var(--c-text); font-weight: 500; text-decoration: none; }
+.bs-table a.prod-name:hover { color: var(--rocket-data); }
+.bs-pos { font-size: 20px; font-weight: 700; color: var(--c-text-muted); font-variant-numeric: tabular-nums; }
+.bs-pos.top { color: var(--rocket-data); }
+.mv { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 3px 8px; border-radius: var(--radius-pill); white-space: nowrap; }
+.mv-new { background: var(--jet-900); color: var(--rocket-hot); }
+.mv-up { background: #e3f3e8; color: var(--c-success); }
+.mv-down { background: var(--c-danger-bg); color: var(--c-danger); }
+.mv-same { background: var(--stone-50); color: var(--c-text-muted); }
+.bs-dropped, .bs-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.bs-dropped a { color: var(--c-text); }
+.bs-history li { display: flex; justify-content: space-between; gap: 12px; }
+.survey-form { gap: var(--space-4); }
+.survey-form code { font-size: 12px; background: var(--stone-50); padding: 1px 4px; border-radius: 4px; }
+.survey-rows .input { width: 100%; min-height: 34px; font-size: 13px; }
+.survey-rows td:nth-child(2) { min-width: 260px; }
+.survey-rows td:nth-child(5) { min-width: 180px; }
+@media (max-width: 760px) { .bs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+

@@ -10,16 +10,16 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
   {
     section: 'Demanda',
     items: [
-      { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
-      { to: '/buscado', label: 'Lo más buscado', icon: 'trend' },
+      { to: '/', label: 'Más vendidos', icon: 'flame', end: true },
+      { to: '/buscado', label: 'Tendencias', icon: 'trend' },
     ],
   },
   {
-    section: 'Productos',
+    section: 'Negocio',
     items: [
-      { to: '/catalogo', label: 'Catálogo', icon: 'box' },
-      { to: '/candidatos', label: 'Candidatos', icon: 'star', count: 'candidates' },
+      { to: '/candidatos', label: 'Candidatos y margen', icon: 'star', count: 'candidates' },
       { to: '/comparar', label: 'Comparar', icon: 'grid', count: 'compare' },
+      { to: '/catalogo', label: 'Catálogo', icon: 'box' },
     ],
   },
   {

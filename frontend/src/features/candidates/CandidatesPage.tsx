@@ -127,8 +127,10 @@ function CandidateRow({ c }: { c: Candidate }) {
         <div className="prod-cell">
           {pic ? <img className="thumb" src={pic} alt="" loading="lazy" /> : <div className="thumb" />}
           <div>
-            <Link className="prod-name" to={`/catalogo/${p.id}`}>{p.name}</Link>
-            <div className="cell-sub">{c.term ? <>«{c.term}» · {c.term_position}.º más buscado</> : p.brand ?? p.id}</div>
+            {p.source === 'relevamiento'
+              ? (p.permalink ? <a className="prod-name" href={p.permalink} target="_blank" rel="noreferrer">{p.name} ↗</a> : <span className="prod-name">{p.name}</span>)
+              : <Link className="prod-name" to={`/catalogo/${p.id}`}>{p.name}</Link>}
+            <div className="cell-sub">{p.source === 'relevamiento' ? 'de Más vendidos (cargado a mano)' : c.term ? <>«{c.term}» · {c.term_position}.º más buscado</> : p.brand ?? p.id}</div>
             {c.match_warning && <div className="warn-line">Dudoso: {c.match_warning}</div>}
           </div>
         </div>

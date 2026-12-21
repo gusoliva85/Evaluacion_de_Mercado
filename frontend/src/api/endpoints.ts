@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { http } from './client'
 import type {
   AuthStatus, AuthorizeResponse, BusinessParams, BusinessParamsPatch, Candidate, CandidateInput, CandidatePatch, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
-  CategoryDetail, Demand, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
+  CategoryDetail, CategoryRankings, Demand, SurveyInput, SurveySummary, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
 
 export const sessionApi = {
@@ -46,6 +46,13 @@ export const mlApi = {
 }
 
 /** Candidatos a importar: datos propios, nunca llaman a Mercado Libre. */
+export const rankingsApi = {
+  index: () => http.get<SurveySummary[]>('/manual-rankings'),
+  category: (categoryId: string) => http.get<CategoryRankings>(`/manual-rankings/${categoryId}`),
+  add: (data: SurveyInput) => http.post<CategoryRankings>('/manual-rankings', data),
+  remove: (surveyId: number) => http.delete<void>(`/manual-rankings/surveys/${surveyId}`),
+}
+
 export const candidatesApi = {
   list: () => http.get<Candidate[]>('/candidates'),
   add: (data: CandidateInput) => http.post<Candidate>('/candidates', data),
@@ -71,6 +78,8 @@ export const qk = {
   session: ['session'] as const,
   candidates: ['candidates'] as const,
   params: ['candidates', 'params'] as const,
+  rankings: ['rankings'] as const,
+  ranking: (categoryId: string) => ['rankings', categoryId] as const,
   usage: ['ml', 'usage'] as const,
   demand: (categoryId: string | null) => ['ml', 'demand', categoryId ?? 'general'] as const,
   catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,

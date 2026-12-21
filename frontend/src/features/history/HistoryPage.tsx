@@ -23,7 +23,7 @@ export function HistoryPage() {
                   <tr key={`${s.kind}-${s.id}`}>
                     <td>{formatDate(s.captured_at)}</td>
                     <td><span className="badge">{s.kind === 'ranking' ? 'Más vendidos' : 'Tendencias'}</span></td>
-                    <td>{s.category_id ? <Link to={`/${s.kind === 'ranking' ? 'mas-vendidos' : 'tendencias'}?cat=${s.category_id}`}><code>{s.category_id}</code></Link> : <span className="muted">General</span>}</td>
+                    <td>{s.category_id ? <Link to={s.kind === 'ranking' ? `/?cat=${s.category_id}` : `/buscado/${s.category_id}`}><code>{s.category_id}</code></Link> : <span className="muted">General</span>}</td>
                     <td className="num">{s.entries}</td>
                   </tr>
                 ))}

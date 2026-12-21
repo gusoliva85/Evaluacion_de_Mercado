@@ -38,7 +38,7 @@ export function ComparePage() {
       <>
         <PageHeader eyebrow="Productos" title="Comparar" />
         <div className="card empty">
-          Todavía no elegiste productos. En <Link to="/" style={{ color: 'var(--rocket-data)' }}>Lo más pedido</Link> o en una ficha tocá <b>+ Comparar</b> (hasta 4).
+          Todavía no elegiste productos. En <Link to="/candidatos" style={{ color: 'var(--rocket-data)' }}>Candidatos</Link> o en una ficha tocá <b>+ Comparar</b> (hasta 4).
         </div>
       </>
     )

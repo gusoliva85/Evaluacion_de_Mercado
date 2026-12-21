@@ -89,7 +89,7 @@ export function ProductPage() {
 
   return (
     <div className="pd">
-      <div className="crumbs"><Link to="/">Volver a Lo más pedido</Link> <span className="sep">|</span> <span className="cap">{domain ?? 'producto'}</span></div>
+      <div className="crumbs"><Link to="/buscado">Volver a Tendencias</Link> <span className="sep">|</span> <span className="cap">{domain ?? 'producto'}</span></div>
 
       <div className="pd-grid">
         {/* 1 · Bloque principal: fotos | datos (como la ficha de ML). */}

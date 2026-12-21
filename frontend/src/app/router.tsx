@@ -1,11 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
-import { HomePage } from '@/features/home/HomePage'
 import { CatalogPage } from '@/features/catalog/CatalogPage'
 import { ProductPage } from '@/features/catalog/ProductPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { RawDataPage } from '@/features/rawdata/RawDataPage'
-import { BestSellersPage } from '@/features/bestsellers/BestSellersPage'
+import { MasVendidosPage } from '@/features/bestsellers/MasVendidosPage'
+import { BestSellersRedirect } from '@/features/bestsellers/redirects'
 import { ConnectionPage } from '@/features/connection/ConnectionPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { SearchPage } from '@/features/search/SearchPage'
@@ -18,7 +18,9 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: <MasVendidosPage /> },
+      // "Lo más pedido" (búsquedas → productos por texto) quedó dentro de Lo más buscado.
+      { path: 'lo-mas-pedido', element: <Navigate to="/buscado" replace /> },
       { path: 'buscado', element: <BuscadoPage /> },
       { path: 'buscado/:id', element: <BuscadoPage /> },
       // Direcciones viejas (Rubros y Lo más buscado se unieron en /buscado).
@@ -31,7 +33,7 @@ export const router = createBrowserRouter([
       { path: 'catalogo/:id', element: <ProductPage /> },
       { path: 'categorias', element: <CategoriesPage /> },
       { path: 'datos', element: <RawDataPage /> },
-      { path: 'mas-vendidos', element: <BestSellersPage /> },
+      { path: 'mas-vendidos', element: <BestSellersRedirect /> },
       { path: 'busqueda', element: <SearchPage /> },
       { path: 'historico', element: <HistoryPage /> },
       { path: 'conexion', element: <ConnectionPage /> },

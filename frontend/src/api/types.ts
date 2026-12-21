@@ -318,3 +318,57 @@ export interface BusinessParams {
 }
 
 export type BusinessParamsPatch = Partial<Pick<BusinessParams, 'fx_ars_per_usd' | 'ml_fee_pct' | 'ml_fixed_fee_ars' | 'import_tax_pct'>>
+
+/* ---------- Más vendidos cargados a mano (relevamientos) ---------- */
+export type Movement = 'new' | 'up' | 'down' | 'same'
+
+export interface SurveyEntryInput {
+  title: string
+  url?: string | null
+  price?: string | null
+  sold_approx?: number | null
+}
+
+export interface SurveyInput {
+  category_id: string
+  category_name: string
+  entries: SurveyEntryInput[]
+}
+
+export interface SurveyEntry {
+  position: number
+  title: string
+  url: string | null
+  price: string | null
+  currency: string
+  /** Ventas aproximadas que muestra ML ("+1000 vendidos"): un piso, no un número exacto. */
+  sold_approx: number | null
+  match_key: string
+  movement: Movement
+  previous_position: number | null
+  previous_sold_approx: number | null
+  weeks_in_top: number
+  weeks_window: number
+}
+
+export interface SurveySummary {
+  id: number
+  category_id: string
+  category_name: string
+  captured_at: string
+  created_by: string
+  entries: number
+}
+
+export interface SurveyView {
+  survey: SurveySummary
+  previous: SurveySummary | null
+  entries: SurveyEntry[]
+  dropped: { title: string; url: string | null; previous_position: number }[]
+}
+
+export interface CategoryRankings {
+  category_id: string
+  latest: SurveyView | null
+  history: SurveySummary[]
+}
