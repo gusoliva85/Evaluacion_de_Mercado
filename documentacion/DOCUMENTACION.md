@@ -218,7 +218,9 @@ Conviene **pedir los accesos ya**, en paralelo, porque algunas aprobaciones tard
 
 **Cómo interpretar los datos (importante):**
 - *Más vendidos* = **posición** en el ranking, no unidades vendidas.
-- *Tendencias* = **búsquedas**, no ventas.
+- *Tendencias* = **búsquedas**, no ventas. ML las da en **3 bloques**: posiciones 1–10 *mayor crecimiento* (picos de la semana), 11–30 *más deseadas* (mayor volumen de búsqueda: es lo que la app llama "lo más buscado") y 31–50 *más populares* (subieron contra dos semanas antes). No es un ranking de 1 a 50.
+- Los términos se **curan** al leerlos (`backend/app/services/trend_curation.py`): se limpia el tipeo ("´lavarropas" → "lavarropas") y se descartan los que no son productos (navegación, tiendas, otros comercios, el propio sitio, criaderos). El histórico guarda la lista cruda de ML.
+- Dentro de cada búsqueda, el orden de los productos es la **relevancia del buscador de ML**, no sus ventas.
 - *Lo más pedido* = productos de catálogo que aparecen al buscar los términos más buscados. Es demanda por **búsquedas**, no un ranking de ventas; cuando ML habilite `/highlights` se reemplaza por el ranking real (`source` en la respuesta lo indica).
 - `sold_quantity`, si aparece, es parcial y no representa ventas totales del mercado.
 - Las estadísticas de precio usan sólo la moneda predominante (no mezcla ARS con USD).
@@ -241,7 +243,7 @@ Base: `/api/v1`. Documentación completa e interactiva en `/docs`.
 | GET | `/mercadolibre/categories?refresh=false` | Categorías raíz (cache 24 h) |
 | GET | `/mercadolibre/categories/{id}` | Detalle: ruta, subcategorías, total de ítems |
 | GET | `/mercadolibre/best-sellers?category_id=MLA1055&refresh=false` | Top 20 enriquecido + snapshot (reutiliza captura < 6 h salvo `refresh=true`) |
-| GET | `/mercadolibre/trends?category_id=&refresh=false` | Tendencias + snapshot (reutiliza captura < 24 h salvo `refresh=true`) |
+| GET | `/mercadolibre/trends?category_id=&refresh=false` | Tendencias curadas + snapshot (reutiliza captura < 24 h salvo `refresh=true`). Cada término trae `position` (lugar en la lista de ML), `group` (`growth`/`desired`/`popular`) y `group_rank`; `discarded` lista lo descartado con su motivo |
 | GET | `/mercadolibre/search?q=&category_id=&sort=&limit=&offset=` | Resultados + `price_stats` |
 | GET | `/mercadolibre/listings/{id}?entity_type=ITEM\|PRODUCT` | Detalle + snapshot de precio |
 | GET | `/mercadolibre/demand?category_id=&fetch=false` | Productos más pedidos (búsquedas→catálogo). `fetch=false`: sólo guardado (0 llamadas); `fetch=true`: baja lo que falte (20 términos general / 5 por rubro). Devuelve `status`, `source`, `terms_ready/total`, `calls_made`; cada producto trae `match_warning` (motivo si la búsqueda trajo otra cosa, o `null`) |

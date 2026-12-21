@@ -4,6 +4,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -109,13 +110,19 @@ class MercadoLibreConnector:
 
     # ---------- Tendencias ----------
     def trends(self, category_id: str | None = None) -> list[TrendKeyword]:
+        return self.trends_dated(category_id)[0]
+
+    def trends_dated(self, category_id: str | None = None) -> tuple[list[TrendKeyword], datetime]:
+        """Términos tal cual los da ML (posición = lugar en la lista de 50, que define el
+        bloque) y cuándo se obtuvieron."""
         path = f"/trends/{self.site_id}" + (f"/{category_id}" if category_id else "")
-        data = self._c.get(path)
-        return [
+        data, fetched_at = self._c.get_dated(path)
+        keywords = [
             TrendKeyword(position=i, keyword=t["keyword"], url=t.get("url"))
             for i, t in enumerate(data, start=1)
             if t.get("keyword")
         ]
+        return keywords, fetched_at
 
     # ---------- Búsqueda ----------
     def search_listings(

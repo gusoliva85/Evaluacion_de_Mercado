@@ -113,10 +113,24 @@ export interface BestSellers {
   entries: HighlightEntry[]
 }
 
+/** Bloques fijos de /trends según ML: 1–10 mayor crecimiento · 11–30 más deseadas (mayor
+ *  volumen de búsqueda = lo más buscado) · 31–50 populares (subieron contra 2 semanas antes). */
+export type TrendGroup = 'growth' | 'desired' | 'popular'
+
 export interface TrendKeyword {
+  /** Posición en la lista cruda de ML (1–50); define el bloque. */
   position: number
   keyword: string
   url: string | null
+  group: TrendGroup
+  /** Puesto dentro de su bloque, ya descartado lo que no es producto. */
+  group_rank: number
+}
+
+export interface DiscardedTrend {
+  position: number
+  keyword: string
+  reason: string
 }
 
 export interface Trends {
@@ -127,6 +141,7 @@ export interface Trends {
   snapshot_id: number | null
   from_cache: boolean
   keywords: TrendKeyword[]
+  discarded: DiscardedTrend[]
 }
 
 export interface PriceStats {
@@ -172,19 +187,27 @@ export interface RubroSummary {
   best_sellers_top: HighlightEntry[]
   best_sellers_captured_at: string | null
   trends_status: DataStatus
+  /** Bloque "más deseadas" (lo más buscado). */
   trends_top: TrendKeyword[]
+  /** Bloque "mayor crecimiento" (en alza esta semana). */
+  trends_rising: TrendKeyword[]
+  trends_captured_at: string | null
 }
 
 export interface Overview {
   general_trends_status: DataStatus
   general_trends: TrendKeyword[]
+  general_rising: TrendKeyword[]
+  general_trends_captured_at: string | null
   rubros: RubroSummary[]
 }
 
 export interface DemandProduct {
   product: CatalogProduct
   term: string
+  /** Puesto del término dentro de su bloque (term_group). */
   term_position: number
+  term_group: TrendGroup
   rank_in_term: number
   audience: string
   /** Motivo si el producto quizá no es lo buscado (heurística del backend). */
@@ -198,6 +221,7 @@ export interface Demand {
   source: 'searches' | 'best_sellers'
   terms_total: number
   terms_ready: number
+  terms_captured_at: string | null
   products: DemandProduct[]
   calls_made: number
 }

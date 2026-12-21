@@ -10,6 +10,7 @@ import { STATUS_LABEL, useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare } from '@/lib/compare'
 import { formatDate, formatMoney } from '@/lib/format'
 import { demandSignal, gtinOf, groupAttributes, knowHighlights, visibleAttributes } from '@/lib/product'
+import { trendBadge } from '@/lib/trends'
 
 /** Ficha de producto con la distribución de Mercado Libre (ver ESTILO.md › Ficha):
  *  migas · bloque principal (fotos | datos y "lo que tenés que saber") · pestañas
@@ -99,7 +100,7 @@ export function ProductPage() {
               <span>Catálogo ML · Calidad <b className={`q q-${quality.toLowerCase()}`}>{quality}</b></span>
               {p.permalink && <a href={p.permalink} target="_blank" rel="noreferrer">Ver en ML ↗</a>}
             </div>
-            {item && <span className="pd-badge">{item.term_position}.º MÁS BUSCADO en «{item.term}»</span>}
+            {item && <span className="pd-badge">{trendBadge(item.term_position, item.term_group)} en «{item.term}»</span>}
             <h1>{p.name}</h1>
             {item?.match_warning && <div className="warn-line">⚠ Coincidencia dudosa: {item.match_warning}</div>}
             {(p.brand || p.model) && (

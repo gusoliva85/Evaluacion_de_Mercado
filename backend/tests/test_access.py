@@ -145,7 +145,7 @@ def test_production_cookie_is_secure(client, settings):
 def test_daily_call_budget(client, settings, ml_api, store_token):
     use(client, settings, ml_daily_call_budget=2)
     store_token()
-    ml_api.add("/trends/MLA", [{"keyword": "a"}, {"keyword": "b"}, {"keyword": "c"}])
+    ml_api.add("/trends/MLA", [{"keyword": "pava"}, {"keyword": "termo"}, {"keyword": "mate"}])
     ml_api.add("/products/search", {"paging": {"total": 0}, "results": []})
     r = client.get("/api/v1/mercadolibre/demand", params={"fetch": True})
     # 1 tendencias + 1 término; el tercer pedido real se corta antes de salir.

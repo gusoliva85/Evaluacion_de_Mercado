@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
-import type { Overview, RubroSummary, TrendKeyword } from '@/api/types'
+import type { Overview, RubroSummary, TrendGroup, TrendKeyword } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { DemandSection } from '@/features/demand/DemandSection'
-import { formatCompact, formatMoney, formatNumber } from '@/lib/format'
+import { formatCompact, formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { TREND_GROUP } from '@/lib/trends'
 
 const CALLS_PER_RUBRO = 3
 const PAUSE_MS = 1000
@@ -110,25 +111,33 @@ export function BuscadoPage() {
       {/* 2 · Detalle del rubro elegido. */}
       <section className="lb-detail" aria-live="polite">
         <ErrorBox error={overview.error} />
-        {!id && <Detail key="general" categoryId={null} name="Todo Argentina" terms={o?.general_trends ?? []} />}
+        {!id && <Detail key="general" categoryId={null} name="Todo Argentina" terms={o?.general_trends ?? []}
+          rising={o?.general_rising ?? []} capturedAt={o?.general_trends_captured_at ?? null} />}
         {id && selected && (hasData(selected)
-          ? <Detail key={id} categoryId={id} name={selected.name} rubro={selected} terms={selected.trends_top} />
+          ? <Detail key={id} categoryId={id} name={selected.name} rubro={selected} terms={selected.trends_top}
+              rising={selected.trends_rising} capturedAt={selected.trends_captured_at} />
           : <Pending key={id} rubro={selected} busy={downloading.has(id)} onDownload={() => download(id)} />)}
         {/* Subcategoría (p. ej. desde Categorías): no está en el índice; se muestran sus términos y su vidriera. */}
         {id && o && !selected && (
-          <Detail key={id} categoryId={id} name={(location.state as { name?: string } | null)?.name ?? id} terms={[]} loadAllTerms />
+          <Detail key={id} categoryId={id} name={(location.state as { name?: string } | null)?.name ?? id} terms={[]} rising={[]} capturedAt={null} loadAllTerms />
         )}
       </section>
     </div>
   )
 }
 
-/** Rubro (o Todo Argentina) con datos: banda, ranking de búsquedas, resumen y vidriera. */
-function Detail({ categoryId, name, rubro, terms, loadAllTerms = false }: {
+/** Rubro (o Todo Argentina) con datos: banda, ranking de búsquedas, resumen y vidriera.
+ *  El ranking es el bloque "más deseadas" de ML (mayor volumen); "en alza" y "ganando búsquedas"
+ *  son otros bloques de la misma lista y se muestran aparte, con su nombre. */
+function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTerms = false }: {
   categoryId: string | null
   name: string
   rubro?: RubroSummary
+  /** Bloque "más deseadas" (top del resumen). */
   terms: TrendKeyword[]
+  /** Bloque "mayor crecimiento" (top del resumen). */
+  rising: TrendKeyword[]
+  capturedAt: string | null
   /** Pedir la lista completa de términos al abrir (subcategorías, que no traen top en el resumen). */
   loadAllTerms?: boolean
 }) {
@@ -157,7 +166,14 @@ function Detail({ categoryId, name, rubro, terms, loadAllTerms = false }: {
   const products = d?.products ?? []
   const doubtful = products.filter((p) => p.match_warning).length
   const withPrice = products.filter((p) => p.product.price).length
-  const shownTerms = allTerms && full.data ? full.data.keywords : terms
+  const all = allTerms && full.data ? full.data.keywords : null
+  const block = (g: TrendGroup) => (all ?? []).filter((t) => t.group === g)
+  // Lista corta sin bloque "más deseadas": se muestra lo que haya, con su bloque real.
+  const shownTerms = all ? (block('desired').length ? block('desired') : all) : terms
+  const shownRising = all ? block('growth') : rising
+  const shownPopular = all ? block('popular') : []
+  const discarded = full.data && allTerms ? full.data.discarded : []
+  const dataDate = (allTerms && full.data?.captured_at) || capturedAt
   const max = Math.max(1, shownTerms.length)
   const inShop = new Set(products.map((p) => p.term))
 
@@ -193,12 +209,17 @@ function Detail({ categoryId, name, rubro, terms, loadAllTerms = false }: {
       <div className="lb-cols">
         {/* Ranking de búsquedas: número grande + barra; "ver productos" filtra la vidriera. */}
         <section className="lb-panel">
-          <h3>Búsquedas más hechas</h3>
+          <div>
+            <h3>{TREND_GROUP.desired.title}</h3>
+            <span className="muted small">
+              {TREND_GROUP.desired.hint}, en el orden que da ML{dataDate && <> · datos del {formatDate(dataDate)}</>}
+            </span>
+          </div>
           {shownTerms.length === 0 && <p className="muted small">Mercado Libre no devolvió búsquedas para este rubro.</p>}
           <ol className="lb-rank">
             {shownTerms.map((t, i) => (
               <li key={t.keyword}>
-                <span className={`lb-rank-n${t.position <= 3 ? ' top' : ''}`}>{t.position}</span>
+                <span className={`lb-rank-n${t.group_rank <= 3 ? ' top' : ''}`} title={t.group === 'desired' ? undefined : TREND_GROUP[t.group].title}>{t.group_rank}</span>
                 <div className="lb-rank-body">
                   <div className="lb-rank-line">
                     <span>{t.keyword}</span>
@@ -211,9 +232,17 @@ function Detail({ categoryId, name, rubro, terms, loadAllTerms = false }: {
               </li>
             ))}
           </ol>
+          <TermChips group="growth" terms={shownRising} categoryId={categoryId} />
+          <TermChips group="popular" terms={shownPopular} categoryId={categoryId} />
+          {discarded.length > 0 && (
+            <details className="lb-discarded">
+              <summary className="muted small">{discarded.length} búsquedas descartadas: no son productos</summary>
+              <ul>{discarded.map((x) => <li key={x.position}>«{x.keyword}» · {x.reason}</li>)}</ul>
+            </details>
+          )}
           {!allTerms && (
             <button className="link-btn panel-link" onClick={() => setAllTerms(true)} title="Usa la lista guardada; si venció, 1 llamada a ML">
-              Ver todos los términos →
+              Ver la lista completa de ML (los 3 bloques) →
             </button>
           )}
           {allTerms && full.isFetching && <Spinner label="Cargando términos…" />}
@@ -256,6 +285,24 @@ function Detail({ categoryId, name, rubro, terms, loadAllTerms = false }: {
         <DemandSection categoryId={categoryId} title={name} hero={false} showTerms={false} term={term} onTermChange={setTerm} />
       </div>
     </>
+  )
+}
+
+/** Otro bloque de la lista de ML (en alza / ganando búsquedas), como chips que llevan al catálogo. */
+function TermChips({ group, terms, categoryId }: { group: TrendGroup; terms: TrendKeyword[]; categoryId: string | null }) {
+  if (terms.length === 0) return null
+  return (
+    <div className="lb-block">
+      <div className="mini-label" title={TREND_GROUP[group].hint}>{TREND_GROUP[group].title}</div>
+      <span className="muted small">{TREND_GROUP[group].hint}</span>
+      <div className="vt-chips">
+        {terms.map((t) => (
+          <Link key={t.keyword} className="vt-chip" to={`/catalogo?q=${encodeURIComponent(t.keyword)}${categoryId ? `&cat=${categoryId}` : ''}`}>
+            {t.keyword}
+          </Link>
+        ))}
+      </div>
+    </div>
   )
 }
 

@@ -7,8 +7,9 @@ import { CandidateButton } from '@/components/CandidateButton'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { compareStore, useCompare } from '@/lib/compare'
-import { formatMoney } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
 import { demandSignal } from '@/lib/product'
+import { trendBadge } from '@/lib/trends'
 
 const AUDIENCES = ['Hombre', 'Mujer', 'Niños', 'Bebés', 'Unisex', 'General'] as const
 type Sort = 'rank' | 'term'
@@ -124,7 +125,10 @@ export function DemandSection({
         <div className="vt-hero-text">
           {eyebrow && <div className="vt-eyebrow">{eyebrow}</div>}
           <Heading>{title}</Heading>
-          <p>{subtitle ?? 'Los productos que trae cada una de las búsquedas más hechas'} · según lo más buscado, no son ventas</p>
+          <p>
+            {subtitle ?? 'Los productos que trae cada una de las búsquedas con más volumen de la semana'} · búsquedas, no ventas
+            {d?.terms_captured_at && <> · datos de ML del {formatDate(d.terms_captured_at)}</>}
+          </p>
           {(actions || (incomplete && !autoFetch)) && (
             <div className="row vt-hero-actions">
               {incomplete && !autoFetch && (
@@ -234,7 +238,7 @@ function Card({ p, total, more, onMore }: { p: DemandProduct; total: number; mor
     <article className="vt-card">
       <Link to={to} state={{ item: p }} className="vt-pic" tabIndex={-1} aria-hidden="true">
         {pic ? <img src={pic} alt="" loading="lazy" /> : <span className="muted small">Sin foto</span>}
-        <span className={`vt-badge${p.term_position <= 3 ? ' top' : ''}`}>{p.term_position}.º MÁS BUSCADO</span>
+        <span className={`vt-badge${p.term_position <= 3 ? ' top' : ''}`}>{trendBadge(p.term_position, p.term_group)}</span>
       </Link>
       <div className="vt-body">
         <span className="vt-meta">«{p.term}» · {p.audience}</span>
@@ -242,7 +246,7 @@ function Card({ p, total, more, onMore }: { p: DemandProduct; total: number; mor
         <span className={`vt-price${p.product.price ? '' : ' ph'}`}>{p.product.price ? formatMoney(p.product.price, p.product.currency) : '$ —'}</span>
         {p.match_warning && <span className="vt-warn">⚠ {p.match_warning}</span>}
         <div className="vt-bottom">
-          <div className={`signal${p.match_warning ? ' dim' : ''}`} title={`Búsqueda n.º ${p.term_position} de ${total}`}>
+          <div className={`signal${p.match_warning ? ' dim' : ''}`} title={`Búsqueda n.º ${p.term_position} de ${total} · el orden dentro de la búsqueda es la relevancia de ML, no ventas`}>
             <div style={{ width: `${demandSignal(p.term_position, total)}%` }} />
           </div>
           <div className="vt-actions">

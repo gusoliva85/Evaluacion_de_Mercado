@@ -2,7 +2,7 @@
 
 import contextlib
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.schemas.market import (
     TrendsOut,
 )
 from app.services.stats import price_stats
+from app.services.trend_curation import curate, in_group, most_searched
 
 log = logging.getLogger(__name__)
 
@@ -136,6 +137,12 @@ class MarketService:
             ttl = timedelta(hours=self.settings.ml_trends_cache_hours)
             snap = self.snapshots.latest_trends(category_id, utcnow() - ttl)
             if snap:
+                kept, discarded = curate(
+                    [
+                        TrendKeyword(position=e.position, keyword=e.keyword, url=e.url)
+                        for e in snap.entries
+                    ]
+                )
                 return TrendsOut(
                     source=SOURCE,
                     site_id=snap.site_id,
@@ -143,23 +150,23 @@ class MarketService:
                     captured_at=snap.captured_at,
                     snapshot_id=snap.id,
                     from_cache=True,
-                    keywords=[
-                        TrendKeyword(position=e.position, keyword=e.keyword, url=e.url)
-                        for e in snap.entries
-                    ],
+                    keywords=kept,
+                    discarded=discarded,
                 )
         with self.ml.fresh(refresh):
-            keywords = self.ml.trends(category_id)
-        out = TrendsOut(
+            raw = self.ml.trends(category_id)
+        # El histórico guarda la lista tal cual la dio ML; el curado se aplica al leer.
+        snap = self.snapshots.save_trends(SOURCE, self.ml.site_id, category_id, raw)
+        kept, discarded = curate(raw)
+        return TrendsOut(
             source=SOURCE,
             site_id=self.ml.site_id,
             category_id=category_id,
-            captured_at=utcnow(),
-            keywords=keywords,
+            captured_at=snap.captured_at,
+            snapshot_id=snap.id,
+            keywords=kept,
+            discarded=discarded,
         )
-        snap = self.snapshots.save_trends(SOURCE, self.ml.site_id, category_id, keywords)
-        out.snapshot_id, out.captured_at = snap.id, snap.captured_at
-        return out
 
     # ---------- Búsqueda ----------
     def search(
@@ -216,10 +223,12 @@ class MarketService:
                 roots = self.categories_repo.list_roots(SOURCE, self.ml.site_id)
             except NotCachedError:
                 roots = []
-        general_status, general = self._cached_trends(None, limit=10)
+        general_status, general, general_at = self._cached_trends(None)
         return OverviewOut(
             general_trends_status=general_status,
-            general_trends=general,
+            general_trends=most_searched(general, 10),
+            general_rising=in_group(general, "growth")[:5],
+            general_trends_captured_at=general_at,
             rubros=[self._rubro_summary(r.id, r.name) for r in roots],
         )
 
@@ -256,7 +265,7 @@ class MarketService:
                     bs_status = "blocked"
                 except AppError:
                     bs_status = "pending"
-        t_status, t_top = self._cached_trends(category_id, limit=5)
+        t_status, t_terms, t_at = self._cached_trends(category_id)
         return RubroSummary(
             id=category_id,
             name=name,
@@ -265,17 +274,23 @@ class MarketService:
             best_sellers_top=bs_top,
             best_sellers_captured_at=bs_at,
             trends_status=t_status,
-            trends_top=t_top,
+            trends_top=most_searched(t_terms, 5),
+            trends_rising=in_group(t_terms, "growth")[:3],
+            trends_captured_at=t_at,
         )
 
-    def _cached_trends(self, category_id: str | None, limit: int) -> tuple[str, list[TrendKeyword]]:
+    def _cached_trends(
+        self, category_id: str | None
+    ) -> tuple[str, list[TrendKeyword], datetime | None]:
+        """Términos curados de lo ya descargado (0 llamadas) y cuándo se bajaron."""
         with self.ml.cached_only():
             try:
-                return "available", self.ml.trends(category_id)[:limit]
+                raw, fetched_at = self.ml.trends_dated(category_id)
             except UpstreamPermissionError:
-                return "blocked", []
+                return "blocked", [], None
             except AppError:
-                return "pending", []
+                return "pending", [], None
+        return "available", curate(raw)[0], fetched_at
 
     # ---------- Catálogo ----------
     def catalog_search(

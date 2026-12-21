@@ -606,6 +606,10 @@ label.field { display: flex; flex-direction: column; gap: var(--space-2); font-s
 .lb-best li { display: flex; gap: 8px; align-items: baseline; }
 .lb-best .n { color: var(--rocket-data); font-weight: 700; width: 16px; flex: none; }
 .lb-best .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-block { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--c-border); }
+.lb-block .vt-chip { font-size: 12px; padding: 4px 12px; }
+.lb-discarded summary { cursor: pointer; }
+.lb-discarded ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--c-text-muted); display: flex; flex-direction: column; gap: 2px; }
 .lb-shop { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: var(--space-4); }
 .lb-pending { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
 .lb-pending > svg { color: var(--c-text-muted); }

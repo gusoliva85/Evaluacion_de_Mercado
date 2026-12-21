@@ -4,7 +4,7 @@ traducción de errores HTTP a errores de dominio. No conoce endpoints concretos.
 import logging
 import time
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -59,6 +59,10 @@ class MercadoLibreHttpClient:
         self.calls_made = 0
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        return self.get_dated(path, params)[0]
+
+    def get_dated(self, path: str, params: dict[str, Any] | None = None) -> tuple[Any, datetime]:
+        """Como `get`, pero devuelve también cuándo se obtuvo el dato de ML (caché o ahora)."""
         params = {k: v for k, v in (params or {}).items() if v is not None}
         key = cache_key(path, params)
 
@@ -67,7 +71,7 @@ class MercadoLibreHttpClient:
             fresh = hit is not None and utcnow() - hit.fetched_at < self._ttl(path, hit.status_code)
             if hit and (fresh or self.cache_only):
                 if hit.status_code < 400:
-                    return hit.body
+                    return hit.body, hit.fetched_at
                 raise self._to_domain_error(
                     path,
                     hit.status_code,
@@ -81,7 +85,7 @@ class MercadoLibreHttpClient:
         if self._cache is not None and (status < 400 or status in NEGATIVE_CACHEABLE):
             self._cache.put(SOURCE, key, path, params, status, body)
         if status < 400:
-            return body
+            return body, utcnow()
         raise self._to_domain_error(path, status, body)
 
     def _fetch(self, path: str, params: dict[str, Any]) -> tuple[int, Any]:
