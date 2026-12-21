@@ -156,6 +156,8 @@ Prueba única con la cuenta conectada (respuestas crudas en `backend/data/ml_sam
 | `/sites/MLA/search` (búsqueda de publicaciones) | ❌ 403 `forbidden` | — |
 | `/items/bulk` | sin probar (dependía de highlights) | — |
 
+**Revalidado el 21/12/2026:** el permiso *Métricas del negocio* (lectura) está activo y el token lo incluye (`urn:ml:mktp:metrics:/read-only`, también `publish-sync:/read-only`), pero `/highlights/MLA/category/MLA1051` sigue dando `403 PA_UNAUTHORIZED_RESULT_FROM_POLICIES`. O sea, **no falta un permiso de la app: es un bloqueo de política de ML sobre nuestra App ID**. La doc de [permisos funcionales](https://developers.mercadolibre.com.ar/permisos-funcionales) dice que ese permiso alcanza; hay otros desarrolladores con el mismo caso sin resolver. Único camino: pedir a soporte de developers que revise el bloqueo.
+
 **Conclusión:** hoy hay **tendencias y catálogo**, pero **no hay ranking de más vendidos ni precios**. Los 403 vienen de la política de acceso de ML (*PolicyAgent*), no de un error nuestro. Para destrabarlos hay que pedir el acceso por el canal oficial (ver ROADMAP, Fase 1). Nunca intentar eludirlos.
 
 Nota: el token incluye `write` y permisos de administración de usuario porque el permiso *Usuarios* viene fijo en "Lectura y escritura". La plataforma no hace ninguna operación de escritura.
