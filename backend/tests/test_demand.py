@@ -226,3 +226,39 @@ def test_category_keeps_only_searches_of_that_category(client, ml_api, store_tok
     assert r["status"] == "available"
     assert r["terms_outside"] == ["mate pro x2"]
     assert [p["product"]["id"] for p in r["products"]] == ["MLA1", "MLA3"]
+
+
+def test_demand_modes_ask_before_spending(client, ml_api, store_token, db):
+    """Guardado: 0 llamadas y cuánto costaría. Completar: no repide lo vencido. Actualizar:
+    vuelve a pedir búsquedas de la semana y productos, no el tipo de producto."""
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.db.base import utcnow
+    from app.models import ApiResponse
+
+    store_token()
+    setup(ml_api)
+    r = client.get("/api/v1/mercadolibre/demand").json()
+    assert r["status"] == "pending" and r["calls_to_complete"] == 41  # 1 + 20 × 2
+    assert ml_api.calls == []
+
+    client.get("/api/v1/mercadolibre/demand", params={"fetch": True})
+    r = client.get("/api/v1/mercadolibre/demand").json()
+    assert r["calls_to_complete"] == 0 and r["calls_to_refresh"] == 3  # tendencias + 2
+
+    db.execute(update(ApiResponse).values(fetched_at=utcnow() - timedelta(days=40)))
+    db.commit()
+    again = client.get("/api/v1/mercadolibre/demand", params={"fetch": True}).json()
+    assert again["calls_made"] == 0 and again["status"] == "available"
+
+    fresh = client.get("/api/v1/mercadolibre/demand", params={"refresh": True}).json()
+    assert fresh["calls_made"] == 3
+
+
+def test_trends_saved_only_never_calls(client, ml_api, store_token):
+    store_token()
+    ml_api.add("/trends/MLA", [{"keyword": "termo"}])
+    r = client.get("/api/v1/mercadolibre/trends", params={"saved": True})
+    assert r.status_code == 409 and ml_api.calls == []

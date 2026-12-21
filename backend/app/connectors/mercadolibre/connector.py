@@ -66,6 +66,16 @@ class MercadoLibreConnector:
         finally:
             self._c.cache_only = previous
 
+    @contextmanager
+    def stale_ok(self) -> Iterator[None]:
+        """Dentro del bloque, lo guardado sirve aunque esté vencido: sólo se pide lo que falta."""
+        previous = self._c.stale_ok
+        self._c.stale_ok = True
+        try:
+            yield
+        finally:
+            self._c.stale_ok = previous
+
     @property
     def calls_made(self) -> int:
         return self._c.calls_made

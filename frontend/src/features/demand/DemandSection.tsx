@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
 import type { DemandProduct } from '@/api/types'
 import { CandidateButton } from '@/components/CandidateButton'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
+import { SpendConfirm } from '@/components/SpendConfirm'
 import { compareStore, useCompare } from '@/lib/compare'
-import { formatDate, formatMoney } from '@/lib/format'
+import { daysSince, formatDate, formatMoney } from '@/lib/format'
 import { demandSignal } from '@/lib/product'
 import { trendBadge } from '@/lib/trends'
 
@@ -20,79 +21,43 @@ interface Props {
   title: string
   eyebrow?: string
   subtitle?: string
-  /** Acciones extra en la banda de encabezado (p. ej. "Ver por rubro"). */
+  /** Acciones extra en la banda de encabezado (p. ej. "Qué sube y qué baja"). */
   actions?: ReactNode
-  /** Rubro: descargar lo que falte al abrir. General: sólo con el botón. */
-  autoFetch?: boolean
-  /** false: sin la banda en grafito (la pone la pantalla que lo contiene, p. ej. Lo más buscado). */
-  hero?: boolean
-  /** false: sin los chips de "Búsquedas del momento" (cuando la pantalla ya muestra el ranking). */
-  showTerms?: boolean
-  /** Búsqueda elegida desde afuera (controlado); si se omite, la maneja la sección. */
-  term?: string | null
-  onTermChange?: (term: string | null) => void
 }
 
-/** Lo más pedido como **vidriera** (estilo tarjetas de Mercado Libre, ver ESTILO.md › Tablero):
- *  banda en grafito con los números del día → búsquedas del momento (filtran) → filtros → grilla de tarjetas.
- *  Por defecto sólo lee lo guardado (0 llamadas a ML). */
-export function DemandSection({
-  categoryId, title, eyebrow, subtitle, actions, autoFetch = false, hero = true, showTerms = true,
-  term: termProp, onTermChange,
-}: Props) {
+/** Lo más pedido como **vidriera** (estilo tarjetas de Mercado Libre, ver ESTILO.md › Lo más pedido):
+ *  banda en grafito (fecha de los datos + Actualizar) → filtros → grilla de tarjetas.
+ *  Abrirla sólo lee lo guardado (0 llamadas): descargar, completar o actualizar se pregunta antes. */
+export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }: Props) {
   const qc = useQueryClient()
   const key = qk.demand(categoryId)
   const demand = useQuery({ queryKey: key, queryFn: () => mlApi.demand(categoryId) })
   const build = useMutation({
-    mutationFn: () => mlApi.demand(categoryId, true),
-    onSuccess: (d) => { qc.setQueryData(key, d); qc.invalidateQueries({ queryKey: qk.overview }) },
-    onSettled: () => qc.invalidateQueries({ queryKey: qk.usage }),
+    mutationFn: (mode: 'complete' | 'refresh') => mlApi.demand(categoryId, mode),
+    // Lo pedido vuelve "en modo guardado" para que la estimación de lo que falta quede al día.
+    onSuccess: async () => { qc.setQueryData(key, await mlApi.demand(categoryId)) },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: qk.usage })
+      qc.invalidateQueries({ queryKey: qk.trendsHistory(categoryId ?? undefined) })
+    },
   })
   const [audience, setAudience] = useState<string>('Todos')
   const [hideDoubtful, setHideDoubtful] = useState(false)
   const [onePerTerm, setOnePerTerm] = useState(categoryId === null)
-  const [termState, setTermState] = useState<string | null>(null)
-  const controlled = termProp !== undefined
-  const term = controlled ? termProp : termState
-  const setTerm = (t: string | null) => (controlled ? onTermChange?.(t) : setTermState(t))
+  const [term, setTerm] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('rank')
   const gridRef = useRef<HTMLDivElement>(null)
-  // En la portada el título es el h1 de la página; dentro de un rubro, un h2.
-  const Heading = eyebrow ? 'h1' : 'h2'
 
   const d = demand.data
-  const missing = d ? d.terms_total - d.terms_ready : 0
-  const incomplete = d !== undefined && (d.status === 'pending' || d.status === 'partial')
-
-  // Rubro abierto: baja una sola vez lo que falte (≈1 llamada por término faltante).
-  const tried = useRef(false)
-  useEffect(() => {
-    if (autoFetch && incomplete && !tried.current) {
-      tried.current = true
-      build.mutate()
-    }
-  }, [autoFetch, incomplete, build])
-
-  const askBuild = () => {
-    const ok = window.confirm(
-      `Se van a pedir a Mercado Libre los productos de ${missing} términos (≈${missing * 2 + (d?.status === 'pending' ? 1 : 0)} llamadas, ` +
-      `espaciadas). Lo ya guardado no se vuelve a pedir. ¿Continuar?`,
-    )
-    if (ok) build.mutate()
-  }
-
   const products = useMemo(() => d?.products ?? [], [d])
   const counts = useMemo(() => {
     const c: Record<string, number> = {}
     for (const p of products) c[p.audience] = (c[p.audience] ?? 0) + 1
     return c
   }, [products])
-  // Búsquedas del momento: una por término, en el orden de lo más buscado.
-  const terms = useMemo(() => {
-    const seen = new Map<string, number>()
-    for (const p of products) if (!seen.has(p.term)) seen.set(p.term, p.term_position)
-    return [...seen].map(([t, pos]) => ({ term: t, pos })).sort((a, b) => a.pos - b.pos)
-  }, [products])
+  const empty = d !== undefined && products.length === 0 && d.status !== 'blocked'
+  const partial = d !== undefined && products.length > 0 && d.calls_to_complete > 0
+  const age = d?.terms_captured_at ? daysSince(d.terms_captured_at) : null
 
   const doubtful = products.filter((p) => p.match_warning).length
   const withPrice = products.filter((p) => p.product.price).length
@@ -120,25 +85,27 @@ export function DemandSection({
 
   return (
     <section className="stack">
-      {/* 1 · Banda de encabezado en grafito con los números del día. */}
-      {hero && <header className="vt-hero">
+      {/* 1 · Banda en grafito: qué es, de cuándo son los datos y Actualizar (pregunta antes). */}
+      <header className="vt-hero">
         <div className="vt-hero-text">
           {eyebrow && <div className="vt-eyebrow">{eyebrow}</div>}
-          <Heading>{title}</Heading>
-          <p>
-            {subtitle ?? 'Los productos que trae cada una de las búsquedas con más volumen de la semana'} · búsquedas, no ventas
-            {d?.terms_captured_at && <> · datos de ML del {formatDate(d.terms_captured_at)}</>}
-          </p>
-          {(actions || (incomplete && !autoFetch)) && (
-            <div className="row vt-hero-actions">
-              {incomplete && !autoFetch && (
-                <button className="btn btn-primary" onClick={askBuild} disabled={build.isPending}>
-                  <Icon name="download" size={16} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing * 2} llamadas)`}
-                </button>
-              )}
-              {actions}
+          <h1>{title}</h1>
+          <p>{subtitle ?? 'Los productos de lo más buscado'} · búsquedas, no ventas</p>
+          {d && (
+            <div className={`vt-updated${age !== null && age >= 7 ? ' old' : ''}`}>
+              <Icon name="clock" size={14} />
+              {d.terms_captured_at && !empty
+                ? <>Actualizado el {formatDate(d.terms_captured_at)} · {age === 0 ? 'hoy' : age === 1 ? 'hace 1 día' : `hace ${age} días`}{age !== null && age >= 7 && ' · ML renueva las búsquedas cada semana'}</>
+                : 'Sin productos guardados'}
             </div>
           )}
+          <div className="row vt-hero-actions">
+            {d && !empty && d.status !== 'blocked' && (
+              <SpendConfirm dark label="Actualizar" calls={d.calls_to_refresh} what="las búsquedas de esta semana y sus productos"
+                onConfirm={() => build.mutate('refresh')} busy={build.isPending} busyLabel="Actualizando…" />
+            )}
+            {actions}
+          </div>
         </div>
         {d && products.length > 0 && (
           <dl className="vt-kpis">
@@ -148,41 +115,38 @@ export function DemandSection({
             {withPrice > 0 && <div><dd>{withPrice}</dd><dt>con precio</dt></div>}
           </dl>
         )}
-      </header>}
-      {!hero && incomplete && !autoFetch && (
-        <div className="note row">
-          Faltan productos de {missing} {missing === 1 ? 'búsqueda' : 'búsquedas'}.
-          <button className="btn btn-primary btn-sm" onClick={askBuild} disabled={build.isPending}>
-            <Icon name="download" size={14} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing * 2} llamadas)`}
-          </button>
-        </div>
-      )}
+      </header>
 
-      {(demand.isLoading || build.isPending) && <Spinner label={build.isPending ? 'Pidiendo productos a Mercado Libre…' : 'Cargando…'} />}
+      {demand.isLoading && <Spinner label="Cargando lo guardado…" />}
       <ErrorBox error={demand.error ?? build.error} />
-      {d?.status === 'blocked' && <div className="note">Mercado Libre no habilita las tendencias de búsqueda para este rubro.</div>}
-      {d && d.status === 'pending' && !build.isPending && (
-        <div className="card empty">Todavía no hay productos guardados para esta lista.</div>
+      {d?.status === 'blocked' && <div className="note">Mercado Libre no habilita las tendencias de búsqueda para esta categoría.</div>}
+
+      {/* 2 · Sin datos: la pregunta, con el costo. Nada se pide solo. */}
+      {empty && (
+        <section className="ask-card">
+          <Icon name="download" size={28} />
+          <div>
+            <h2>Todavía no hay datos guardados de {title}</h2>
+            <p className="muted">
+              Descargar el listado pide a Mercado Libre las búsquedas más hechas de {categoryId ? 'esta categoría' : 'todo el país'} y
+              sus productos: <b>≈{d.calls_to_complete} llamadas</b>. Después queda guardado y volver a entrar no gasta nada.
+            </p>
+          </div>
+          <button className="btn btn-primary" onClick={() => build.mutate('complete')} disabled={build.isPending}>
+            {build.isPending ? <><span className="spinner" style={{ width: 14, height: 14 }} /> Descargando…</> : <><Icon name="download" size={16} /> Descargar listado (≈{d.calls_to_complete} llamadas)</>}
+          </button>
+        </section>
+      )}
+      {partial && (
+        <div className="note row spread">
+          <span>Faltan productos de {d.terms_total - d.terms_ready} {d.terms_total - d.terms_ready === 1 ? 'búsqueda' : 'búsquedas'} de esta lista.</span>
+          <SpendConfirm label="Completar" icon="download" calls={d.calls_to_complete} what="los productos que faltan"
+            onConfirm={() => build.mutate('complete')} busy={build.isPending} busyLabel="Completando…" />
+        </div>
       )}
 
       {d && products.length > 0 && (
         <>
-          {/* 2 · Búsquedas del momento: cada chip filtra la grilla a esa búsqueda. */}
-          {showTerms && <section className="vt-terms" aria-label="Búsquedas del momento">
-            <div className="spread">
-              <h2>Búsquedas del momento</h2>
-              {categoryId === null && <Link className="panel-link" to="/buscado">Ver los 50 →</Link>}
-            </div>
-            <div className="vt-chips">
-              <button className={`vt-chip${term === null ? ' on' : ''}`} aria-pressed={term === null} onClick={() => pickTerm(null)}>Todas</button>
-              {terms.map((t) => (
-                <button key={t.term} className={`vt-chip${term === t.term ? ' on' : ''}`} aria-pressed={term === t.term} onClick={() => pickTerm(term === t.term ? null : t.term)}>
-                  <span className="n">{t.pos}</span>{t.term}
-                </button>
-              ))}
-            </div>
-          </section>}
-
           {/* 3 · Filtros. */}
           <div className="vt-filters">
             <div className="seg" role="tablist" aria-label="Público">
@@ -203,6 +167,13 @@ export function DemandSection({
               </label>
             </div>
           </div>
+
+          {term && (
+            <div className="vt-term-bar">
+              Mostrando los productos de «{term}»
+              <button className="link-btn panel-link" onClick={() => pickTerm(null)}>Ver todas las búsquedas</button>
+            </div>
+          )}
 
           {/* 4 · Grilla de tarjetas. */}
           <div className="vt-grid" ref={gridRef}>

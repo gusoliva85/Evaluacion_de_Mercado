@@ -11,11 +11,11 @@ de los productos dentro de un término es la relevancia del buscador de ML, no s
 
 import logging
 import time
-from contextlib import nullcontext
 
 from sqlalchemy.orm import Session
 
 from app.connectors.mercadolibre.connector import MercadoLibreConnector
+from app.connectors.mercadolibre.constants import SOURCE
 from app.core.errors import (
     AppError,
     CallBudgetExceededError,
@@ -24,6 +24,7 @@ from app.core.errors import (
     UpstreamRateLimitError,
 )
 from app.repositories.catalog_repo import CategoryRepository
+from app.repositories.snapshot_repo import SnapshotRepository
 from app.schemas.market import CatalogProduct, DemandOut, DemandProduct, DomainPrediction
 from app.services.audience import audience_of
 from app.services.domain_match import prefer_predicted, resolve_domains
@@ -45,50 +46,71 @@ class DemandService:
     def __init__(self, db: Session, ml: MercadoLibreConnector, sleep=time.sleep) -> None:
         self.ml = ml
         self.categories = CategoryRepository(db)
+        self.snapshots = SnapshotRepository(db)
         self._sleep = sleep
         self._last_calls = 0
 
-    def top_products(self, category_id: str | None, fetch: bool) -> DemandOut:
-        """fetch=False → sólo datos guardados (0 llamadas). fetch=True → baja lo que falte."""
+    def top_products(
+        self, category_id: str | None, fetch: bool = False, refresh: bool = False
+    ) -> DemandOut:
+        """Tres modos (la pantalla pregunta antes de gastar):
+        - guardado (por defecto): sólo lo que ya está, aunque sea viejo → 0 llamadas. Informa
+          cuántas llamadas costaría completar (`calls_to_complete`) o actualizar
+          (`calls_to_refresh`).
+        - fetch: completa lo que falta; lo guardado se reutiliza aunque esté vencido.
+        - refresh: vuelve a pedir las búsquedas de la semana y sus productos (el tipo de
+          producto y las categorías siguen saliendo de lo guardado)."""
         name = self.categories.names([category_id]).get(category_id) if category_id else None
         limit = TERMS_RUBRO if category_id else TERMS_GENERAL
+        per_term = 2 + (1 if category_id else 0)  # tipo de producto + búsqueda (+ categoría)
+        saved = not (fetch or refresh)
         calls_before = self.ml.calls_made
         self._last_calls = calls_before
-        mode = nullcontext() if fetch else self.ml.cached_only()
+
+        def mode():
+            return self.ml.cached_only() if saved else self.ml.stale_ok()
 
         captured_at = None
         outside: set[str] = set()
+        missing = 0  # llamadas que faltan para completar (sólo en modo guardado)
 
-        def out(status: str, terms_ready: int, products: list[DemandProduct], total: int):
+        def out(status: str, ready: int, products: list[DemandProduct], terms: int | None):
+            to_refresh = 1 + (terms - len(outside) if terms is not None else limit * per_term)
             return DemandOut(
                 category_id=category_id,
                 category_name=name,
                 status=status,
                 source="searches",
-                terms_total=total,
-                terms_ready=terms_ready,
+                terms_total=terms if terms is not None else limit,
+                terms_ready=ready,
                 terms_outside=sorted(outside),
                 terms_captured_at=captured_at,
+                calls_to_complete=missing,
+                calls_to_refresh=to_refresh,
                 products=products,
                 calls_made=self.ml.calls_made - calls_before,
             )
 
-        with mode:
+        with mode(), self.ml.fresh(refresh):
             try:
                 raw, captured_at = self.ml.trends_dated(category_id)
-                terms = most_searched(curate(raw)[0], limit)
             except UpstreamPermissionError:
-                return out("blocked", 0, [], limit)
+                return out("blocked", 0, [], None)
             except NotCachedError:
-                return out("pending", 0, [], limit)
+                missing = 1 + limit * per_term
+                return out("pending", 0, [], None)
+        if self.ml.calls_made > calls_before:  # captura nueva: suma al histórico semanal
+            self.snapshots.save_trends(SOURCE, self.ml.site_id, category_id, raw)
+        terms = most_searched(curate(raw)[0], limit)
 
         # Pasada 1: qué tipo de producto es cada búsqueda (1 llamada por término, caché 30 días).
         predictions: dict[str, list[DomainPrediction]] = {}
         for term in terms:
-            with nullcontext() if fetch else self.ml.cached_only():
+            with mode():
                 try:
                     predictions[term.keyword] = self._predictions(term.keyword)
                 except NotCachedError:
+                    missing += per_term
                     continue
             self._pause_if_called()
         domains = resolve_domains(predictions)
@@ -97,11 +119,12 @@ class DemandService:
         # sólo cuentan las que tienen un tipo de producto dentro de la categoría.
         if category_id:
             for kw in list(predictions):
-                with nullcontext() if fetch else self.ml.cached_only():
+                with mode():
                     try:
                         inside = self._domain_inside(domains.get(kw), predictions[kw], category_id)
                     except NotCachedError:
                         del predictions[kw]
+                        missing += 2
                         continue
                 self._pause_if_called()
                 if inside is None and domains.get(kw):
@@ -119,7 +142,7 @@ class DemandService:
                 ready += 1
                 continue
             domain = domains.get(term.keyword)
-            with nullcontext() if fetch else self.ml.cached_only():
+            with mode(), self.ml.fresh(refresh):
                 try:
                     found, _ = self.ml.catalog_products(
                         term.keyword,
@@ -129,6 +152,7 @@ class DemandService:
                         domain_id=domain.domain_id if domain else None,
                     )
                 except NotCachedError:
+                    missing += 1
                     continue
                 except (CallBudgetExceededError, UpstreamRateLimitError):
                     raise  # cortar el lote: lo ya bajado queda guardado en la caché

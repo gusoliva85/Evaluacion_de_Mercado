@@ -2,7 +2,7 @@
 
 import contextlib
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,7 @@ class MarketService:
         ttl = timedelta(hours=self.settings.ml_categories_ttl_hours)
         if refresh or oldest is None or as_utc(oldest) < utcnow() - ttl:
             with self.ml.fresh(refresh):
-                self.categories_repo.upsert_many(SOURCE, site, self.ml.categories())
+                self.categories_repo.upsert_many(SOURCE, site, self.ml.categories(), touch=True)
         return [
             CategoryOut(id=c.id, name=c.name, parent_id=c.parent_id)
             for c in self.categories_repo.list_roots(SOURCE, site)
@@ -134,10 +134,15 @@ class MarketService:
         )
 
     # ---------- Tendencias ----------
-    def trends(self, category_id: str | None, refresh: bool = False) -> TrendsOut:
+    def trends(
+        self, category_id: str | None, refresh: bool = False, saved_only: bool = False
+    ) -> TrendsOut:
+        """`saved_only`: la última captura guardada, sea de cuándo sea (0 llamadas); si no hay
+        ninguna, NotCachedError."""
         if not refresh:
             ttl = timedelta(hours=self.settings.ml_trends_cache_hours)
-            snap = self.snapshots.latest_trends(category_id, utcnow() - ttl)
+            since = datetime.min.replace(tzinfo=UTC) if saved_only else utcnow() - ttl
+            snap = self.snapshots.latest_trends(category_id, since)
             if snap:
                 kept, discarded = curate(
                     [
@@ -155,6 +160,10 @@ class MarketService:
                     keywords=kept,
                     discarded=discarded,
                 )
+        if saved_only:
+            raise NotCachedError(
+                "Todavía no hay tendencias guardadas.", {"category_id": category_id}
+            )
         with self.ml.fresh(refresh):
             raw = self.ml.trends(category_id)
         # El histórico guarda la lista tal cual la dio ML; el curado se aplica al leer.
@@ -235,7 +244,9 @@ class MarketService:
         if not roots:
             try:
                 with self.ml.cached_only():
-                    self.categories_repo.upsert_many(SOURCE, self.ml.site_id, self.ml.categories())
+                    self.categories_repo.upsert_many(
+                        SOURCE, self.ml.site_id, self.ml.categories(), touch=True
+                    )
                 roots = self.categories_repo.list_roots(SOURCE, self.ml.site_id)
             except NotCachedError:
                 roots = []

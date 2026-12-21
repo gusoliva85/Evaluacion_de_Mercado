@@ -225,6 +225,9 @@ export interface Demand {
   terms_ready: number
   /** Búsquedas de la categoría cuyo tipo de producto es de otro rubro (se omiten). */
   terms_outside: string[]
+  /** Llamadas a ML (aprox.) para completar lo que falta / para actualizar todo. */
+  calls_to_complete: number
+  calls_to_refresh: number
   terms_captured_at: string | null
   products: DemandProduct[]
   calls_made: number

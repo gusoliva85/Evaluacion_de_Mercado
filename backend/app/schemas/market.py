@@ -277,6 +277,9 @@ class DemandOut(BaseModel):
     terms_ready: int
     # Búsquedas de la categoría cuyo tipo de producto es de otro rubro (se omiten).
     terms_outside: list[str] = []
+    # Cuánto costaría (aprox., en llamadas a ML) completar lo que falta o actualizar todo.
+    calls_to_complete: int = 0
+    calls_to_refresh: int = 0
     terms_captured_at: datetime | None = None  # cuándo se bajaron los términos de ML
     products: list[DemandProduct]
     calls_made: int = 0

@@ -55,6 +55,8 @@ class MercadoLibreHttpClient:
         self.bypass_cache = False
         # True = responder SÓLO con lo guardado (aunque esté vencido); nunca llamar a ML.
         self.cache_only = False
+        # Usar lo guardado aunque esté vencido; llamar sólo si no hay nada ("completar").
+        self.stale_ok = False
         # Llamadas reales hechas a ML con este cliente (para espaciar lotes).
         self.calls_made = 0
 
@@ -69,7 +71,7 @@ class MercadoLibreHttpClient:
         if self._cache is not None and not self.bypass_cache:
             hit = self._cache.get(SOURCE, key)
             fresh = hit is not None and utcnow() - hit.fetched_at < self._ttl(path, hit.status_code)
-            if hit and (fresh or self.cache_only):
+            if hit and (fresh or self.cache_only or self.stale_ok):
                 if hit.status_code < 400:
                     return hit.body, hit.fetched_at
                 raise self._to_domain_error(

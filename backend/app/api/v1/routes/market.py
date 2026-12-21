@@ -47,11 +47,14 @@ def demand(
     svc: DemandServiceDep,
     category_id: Annotated[str | None, Query(pattern=r"^[A-Z]{3}\d+$")] = None,
     fetch: bool = False,
+    refresh: bool = False,
 ) -> DemandOut:
-    """Productos más pedidos (por búsquedas). `fetch=false`: sólo lo guardado (0 llamadas).
+    """Productos más pedidos (por búsquedas). Por defecto, sólo lo guardado aunque sea viejo
+    (0 llamadas), con cuánto costaría completar o actualizar.
     `fetch=true`: baja lo que falte (top 20 general / top 8 por categoría, ≈2 llamadas por
-    término: tipo de producto + búsqueda)."""
-    return svc.top_products(category_id, fetch)
+    término: tipo de producto + búsqueda). `refresh=true`: vuelve a pedir las búsquedas de la
+    semana y sus productos."""
+    return svc.top_products(category_id, fetch=fetch, refresh=refresh)
 
 
 @router.get("/overview", response_model=OverviewOut)
@@ -80,9 +83,11 @@ def trends(
     svc: MarketServiceDep,
     category_id: Annotated[str | None, Query(pattern=r"^[A-Z]{3}\d+$")] = None,
     refresh: bool = False,
+    saved: bool = False,
 ) -> TrendsOut:
-    """Términos más buscados / en crecimiento (general o por categoría)."""
-    return svc.trends(category_id, refresh=refresh)
+    """Términos más buscados / en crecimiento (general o por categoría). `saved=true`: sólo la
+    última captura guardada (0 llamadas; 409 `not_cached` si no hay)."""
+    return svc.trends(category_id, refresh=refresh, saved_only=saved)
 
 
 @router.get("/trends/history", response_model=TrendHistoryOut)

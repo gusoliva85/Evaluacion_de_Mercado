@@ -24,9 +24,12 @@ export const mlApi = {
   overview: () => http.get<Overview>('/mercadolibre/overview'),
   /** Llamadas reales a ML usadas hoy y tope diario (no llama a ML). */
   usage: () => http.get<CallUsage>('/mercadolibre/usage'),
-  /** Lo más pedido a nivel producto. fetch=false: sólo lo guardado (0 llamadas). */
-  demand: (categoryId: string | null, fetch = false) =>
-    http.get<Demand>('/mercadolibre/demand', { ...(categoryId ? { category_id: categoryId } : {}), fetch }),
+  /** Lo más pedido a nivel producto. 'saved': sólo lo guardado, aunque sea viejo (0 llamadas) ·
+   *  'complete': baja lo que falta · 'refresh': vuelve a pedir búsquedas de la semana y productos. */
+  demand: (categoryId: string | null, mode: 'saved' | 'complete' | 'refresh' = 'saved') =>
+    http.get<Demand>('/mercadolibre/demand', {
+      ...(categoryId ? { category_id: categoryId } : {}), fetch: mode === 'complete', refresh: mode === 'refresh',
+    }),
   /** Baja lo que falte de un rubro (~3 llamadas la primera vez; lo guardado no se repide). */
   downloadRubro: (id: string) => http.post<RubroSummary>(`/mercadolibre/rubros/${id}/download`),
   categories: (refresh = false) => http.get<Category[]>('/mercadolibre/categories', { refresh }),
@@ -41,8 +44,9 @@ export const mlApi = {
   /** Tendencias semana a semana con lo guardado (0 llamadas). */
   trendsHistory: (categoryId?: string) =>
     http.get<TrendHistory>('/mercadolibre/trends/history', { category_id: categoryId }),
-  trends: (categoryId?: string, refresh = false) =>
-    http.get<Trends>('/mercadolibre/trends', { category_id: categoryId, refresh }),
+  /** saved=true: sólo la última captura guardada (0 llamadas; 409 si no hay ninguna). */
+  trends: (categoryId?: string, refresh = false, saved = false) =>
+    http.get<Trends>('/mercadolibre/trends', { category_id: categoryId, refresh, saved }),
   search: (p: { q?: string; category_id?: string; sort?: string; limit?: number; offset?: number }) =>
     http.get<SearchResult>('/mercadolibre/search', p),
   snapshots: (categoryId?: string) => http.get<SnapshotSummary[]>('/mercadolibre/snapshots', { category_id: categoryId }),
