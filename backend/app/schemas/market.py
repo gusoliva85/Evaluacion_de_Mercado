@@ -152,6 +152,37 @@ class TrendsOut(BaseModel):
     discarded: list[DiscardedTrend] = []
 
 
+class TrendMovement(BaseModel):
+    """Un término de la captura actual comparado con la de ~una semana antes."""
+
+    keyword: str
+    position: int
+    group: TrendGroup
+    group_rank: int
+    # first = no hay captura anterior · new = no estaba · block = cambió de bloque ·
+    # up / down / same = dentro del mismo bloque
+    movement: Literal["first", "new", "block", "up", "down", "same"]
+    previous_group: TrendGroup | None = None
+    previous_rank: int | None = None
+    weeks_in_list: int  # en cuántas de las últimas capturas semanales aparece
+    weeks_window: int
+    rising_streak: int  # semanas seguidas en "en alza"
+    opportunity: bool  # pasó de en alza a más buscado, o 2+ semanas seguidas en alza
+
+
+class TrendLeft(BaseModel):
+    keyword: str
+    group: TrendGroup
+    group_rank: int
+
+
+class TrendHistoryOut(BaseModel):
+    category_id: str | None
+    weeks: list[datetime]  # capturas usadas, de la más nueva a la más vieja (≥ 6 días entre sí)
+    terms: list[TrendMovement]
+    left: list[TrendLeft]  # estaban entre las más buscadas y ya no aparecen
+
+
 class PriceStats(BaseModel):
     count: int
     currency: str | None

@@ -24,11 +24,13 @@ from app.schemas.market import (
     RubroSummary,
     SearchOut,
     SnapshotSummary,
+    TrendHistoryOut,
     TrendKeyword,
     TrendsOut,
 )
 from app.services.stats import price_stats
 from app.services.trend_curation import curate, in_group, most_searched
+from app.services.trend_history import movements
 
 log = logging.getLogger(__name__)
 
@@ -167,6 +169,20 @@ class MarketService:
             keywords=kept,
             discarded=discarded,
         )
+
+    def trends_history(self, category_id: str | None) -> TrendHistoryOut:
+        """Movimientos semana a semana con las capturas guardadas (0 llamadas a ML)."""
+        snaps = [
+            (
+                s.captured_at,
+                [
+                    TrendKeyword(position=e.position, keyword=e.keyword, url=e.url)
+                    for e in s.entries
+                ],
+            )
+            for s in self.snapshots.trends_history(category_id)
+        ]
+        return movements(category_id, snaps)
 
     # ---------- Búsqueda ----------
     def search(

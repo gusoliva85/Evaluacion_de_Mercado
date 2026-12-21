@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { http } from './client'
 import type {
   AuthStatus, AuthorizeResponse, BusinessParams, BusinessParamsPatch, Candidate, CandidateInput, CandidatePatch, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
-  CategoryDetail, CategoryRankings, Demand, SurveyInput, SurveySummary, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
+  CategoryDetail, CategoryRankings, Demand, SurveyInput, SurveySummary, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, TrendHistory, Trends,
 } from './types'
 
 export const sessionApi = {
@@ -38,6 +38,9 @@ export const mlApi = {
   /** refresh=false reutiliza la última captura reciente del backend (no gasta llamadas a ML). */
   bestSellers: (categoryId: string, refresh = false) =>
     http.get<BestSellers>('/mercadolibre/best-sellers', { category_id: categoryId, refresh }),
+  /** Tendencias semana a semana con lo guardado (0 llamadas). */
+  trendsHistory: (categoryId?: string) =>
+    http.get<TrendHistory>('/mercadolibre/trends/history', { category_id: categoryId }),
   trends: (categoryId?: string, refresh = false) =>
     http.get<Trends>('/mercadolibre/trends', { category_id: categoryId, refresh }),
   search: (p: { q?: string; category_id?: string; sort?: string; limit?: number; offset?: number }) =>
@@ -91,6 +94,7 @@ export const qk = {
   category: (id: string) => ['ml', 'category', id] as const,
   bestSellers: (id: string) => ['ml', 'best-sellers', id] as const,
   trends: (id?: string) => ['ml', 'trends', id ?? 'all'] as const,
+  trendsHistory: (id?: string) => ['ml', 'trends-history', id ?? 'all'] as const,
   search: (p: object) => ['ml', 'search', p] as const,
   snapshots: (id?: string) => ['ml', 'snapshots', id ?? 'all'] as const,
 }

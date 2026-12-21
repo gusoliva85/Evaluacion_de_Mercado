@@ -26,7 +26,7 @@ export function CandidatesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Productos · Candidatos"
+        eyebrow="Negocio · Candidatos y margen"
         title="Qué evaluamos traer"
         subtitle="Lista compartida entre los dos usuarios. Cargá precio de venta en ML y costo del proveedor: la app calcula cuánto ganás por unidad."
       />
@@ -46,7 +46,7 @@ export function CandidatesPage() {
             <div className="kpis">
               <Kpi label="Candidatos" value={items.length} sub="productos marcados" />
               <Kpi label="Para traer" value={count('traer')} sub="decididos" tone={count('traer') ? 'good' : undefined} />
-              <Kpi label="Con margen calculado" value={withMargin.length} sub={`de ${items.length} · faltan precio o costo`} tone={withMargin.length < items.length ? 'warn' : undefined} />
+              <Kpi label="Con margen calculado" value={withMargin.length} sub={withMargin.length < items.length ? `de ${items.length} · al resto le falta precio o costo` : `de ${items.length} · todos completos`} tone={withMargin.length < items.length ? 'warn' : undefined} />
               <div className="kpi">
                 <div className="label">Mejor margen</div>
                 <div className={`value ${best ? `tone-${marginTone(best.margin)}` : 'off'}`}>{best ? formatPct(best.margin.margin_pct) : '— %'}</div>

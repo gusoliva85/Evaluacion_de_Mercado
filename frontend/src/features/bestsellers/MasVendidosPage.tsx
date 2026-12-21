@@ -7,13 +7,12 @@ import { CandidateButton } from '@/components/CandidateButton'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { CategoryPicker } from '@/features/categories/CategoryPicker'
-import { formatDate, formatMoney } from '@/lib/format'
+import { daysSince, formatDate, formatMoney } from '@/lib/format'
 import { formatSold, mlBestSellersUrl, surveyProduct } from '@/lib/survey'
 import { SurveyForm } from './SurveyForm'
 
 const STALE_DAYS = 7
 
-const daysSince = (iso: string) => Math.floor((Date.now() - new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`).getTime()) / 86_400_000)
 
 /** Más vendidos (ver ESTILO.md › Más vendidos): el ranking público de ML, cargado a mano una vez
  *  por semana por categoría. La API de este ranking es sólo para integradores certificados; la app

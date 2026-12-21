@@ -1,12 +1,15 @@
 /** Ayudas de la calculadora de margen (las cuentas las hace el backend con Decimal). */
 import type { Margin } from '@/api/types'
 
-/** "1.234,56" / "1234.56" / "1234" → "1234.56". Vacío → null. Inválido → undefined. */
+/** "1.234,56" / "1.200" / "12,5" / "12.5" / "1234" → número con 2 decimales. Vacío → null.
+ *  Inválido → undefined. Como en Argentina: el punto separa miles y la coma es el decimal;
+ *  un punto sólo se toma como decimal si no forma grupos de 3 cifras ("12.5" = 12,5). */
 export function parseAmount(raw: string): string | null | undefined {
   const s = raw.replace(/[$\s%]/g, '').trim()
   if (s === '') return null
-  // Con coma: la coma es el decimal y los puntos son miles. Sin coma: el punto es decimal.
-  const clean = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s
+  const clean = s.includes(',')
+    ? s.replace(/\./g, '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s
   const n = Number(clean)
   return Number.isFinite(n) && n >= 0 ? n.toFixed(2) : undefined
 }

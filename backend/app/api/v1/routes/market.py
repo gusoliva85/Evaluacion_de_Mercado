@@ -17,6 +17,7 @@ from app.schemas.market import (
     RubroSummary,
     SearchOut,
     SnapshotSummary,
+    TrendHistoryOut,
     TrendsOut,
 )
 
@@ -81,6 +82,15 @@ def trends(
 ) -> TrendsOut:
     """Términos más buscados / en crecimiento (general o por categoría)."""
     return svc.trends(category_id, refresh=refresh)
+
+
+@router.get("/trends/history", response_model=TrendHistoryOut)
+def trends_history(
+    svc: MarketServiceDep,
+    category_id: Annotated[str | None, Query(pattern=r"^[A-Z]{3}\d+$")] = None,
+) -> TrendHistoryOut:
+    """Tendencias semana a semana (entra, sube, baja, cambia de bloque) con lo guardado."""
+    return svc.trends_history(category_id)
 
 
 @router.get("/search", response_model=SearchOut)

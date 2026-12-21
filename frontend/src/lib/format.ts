@@ -18,6 +18,12 @@ export function formatDate(iso: string | null | undefined): string {
   return dateFmt.format(d)
 }
 
+/** Días completos desde una fecha UTC del backend (para avisar cuándo conviene actualizar). */
+export function daysSince(iso: string): number {
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`)
+  return Math.floor((Date.now() - d.getTime()) / 86_400_000)
+}
+
 const compactFmt = new Intl.NumberFormat('es-AR', { notation: 'compact', maximumFractionDigits: 1 })
 
 export function formatCompact(n: number | null | undefined): string {

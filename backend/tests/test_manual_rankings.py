@@ -56,6 +56,16 @@ def test_movements_against_previous_week(client: TestClient):
     assert len(r["history"]) == 2
 
 
+def test_same_product_with_and_without_link_is_recognized(client: TestClient):
+    survey(client, ["Motorola Moto G24", "Samsung A15"])
+    link = "https://www.mercadolibre.com.ar/motorola-moto-g24/p/MLA33333333"
+    r = survey(client, ["Samsung A15", {"title": "Motorola Moto G24", "url": link}])
+    e = {x["title"]: x for x in r["latest"]["entries"]}
+    assert e["Motorola Moto G24"]["movement"] == "down"
+    assert e["Motorola Moto G24"]["weeks_in_top"] == 2
+    assert r["latest"]["dropped"] == []
+
+
 def test_sold_approx_is_compared_and_duplicates_skipped(client: TestClient):
     survey(client, [{"title": "Moto G24", "sold_approx": 500, "price": 250000}])
     r = survey(client, [{"title": "Moto G24", "sold_approx": 1000}, "Moto G24"])

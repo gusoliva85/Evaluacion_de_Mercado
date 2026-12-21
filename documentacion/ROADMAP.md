@@ -23,13 +23,23 @@ Reglas:
 |---|---|---|
 | 0 | Fundaciones del proyecto | ✅ Completa |
 | 1 | Mercado Libre: acceso + visualización de datos | 🟡 App aprobada y conectada. Tendencias y catálogo OK; **más vendidos y precios bloqueados por ML (403)** |
-| 2 | Histórico y capturas automáticas | 🟡 Persistencia lista; falta automatizar y graficar |
+| 2 | Histórico y capturas automáticas | 🟡 Tendencias semana a semana y relevamientos de más vendidos con movimientos; falta automatizar la captura |
 | 3 | Solicitudes de acceso a plataformas internacionales | ⚪ Sin empezar |
 | 4 | Conectores internacionales + emparejamiento de productos | ⚪ Sin empezar |
-| 5 | Costos de importación y rentabilidad | ⚪ Sin empezar |
+| 5 | Costos de importación y rentabilidad | 🟡 **Calculadora de margen** lista (carga manual); faltan tipo de cambio automático y escenarios |
 | 6 | Candidatos y recomendaciones (qué traer, de dónde) | 🟡 Candidatos compartidos listos; faltan recomendaciones |
 | 7 | Operación: login, despliegue, calidad | 🟡 **Publicado** en `evaluaciondemercado.vercel.app` (login, Neon compartida con local, tope de llamadas); faltan backups y CI |
 | 8 | Evolución de diseño y UX | 🟢 Estilo "Grafito y naranja" aplicado (tablero, ficha, comparar); sigue en ajuste |
+
+## Foco acordado (2026-12-21)
+
+Lo que importa para decidir qué traer, en este orden: **1) qué se vende de verdad** (más vendidos), **2) qué está creciendo** (tendencias, qué sube y baja), **3) cuánto se vende**, y sobre todo **el margen entre vender en ML y comprar afuera**. Visitas y competencia quedan fuera por ahora.
+
+- ✅ 🤖 **Más vendidos cargados a mano** (portada): ML reserva este ranking por API a integradores certificados (DPP); un usuario mira la página pública y carga lo que ve. La app marca nuevos / suben / bajan / salen, semanas en el top (≈ mes) y ventas aproximadas.
+- ✅ 🤖 **Tendencias semana a semana**: con las capturas guardadas, movimiento de cada búsqueda y *oportunidades tempranas* (de "en alza" a "más buscado", o 2+ semanas en alza).
+- ✅ 🤖 **Calculadora de margen** por candidato.
+- 👤 Relevar cada semana las categorías que interesan y tocar *Actualizar tendencias* (1 llamada).
+- 👤 AliExpress (API de afiliados): traería precio del proveedor y cantidad de pedidos (otra señal de ventas).
 
 ## Plan acordado (repaso del 2026-12-20)
 
@@ -37,7 +47,7 @@ Foco: **demanda en Argentina → candidatos → costo de traerlo → margen**. O
 
 1. ✅ 🤖 **Candidatos compartidos** (goliva y ssoria): marcar productos desde el tablero o la ficha, con estado, notas y **precio de venta cargado a mano** (se completa solo cuando ML lo habilite). → Fase 6.0
 2. 👤 **Trámites en paralelo:** AliExpress (API de afiliados) y eBay (Browse API). → Fase 3
-3. 🤖 **Calculadora de margen** con datos manuales (proveedor, envío, impuestos, comisión ML) sobre cada candidato. → Fase 5
+3. ✅ 🤖 **Calculadora de margen** con datos manuales (proveedor, envío, impuestos, comisión ML) sobre cada candidato. → Fase 5
 4. 🤖 Conectores eBay / AliExpress apenas aprueben, con la columna "afuera" de la ficha y de Comparar. → Fase 4
 5. 🤖 Histórico automático (captura diaria programada, dentro del tope de llamadas). → Fase 2
 
@@ -160,7 +170,8 @@ Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tar
 - [ ] 🤖 Tipo de cambio diario guardado (`exchange_rates`)
 - [ ] 🤖 Escenarios de importación: flete, seguro, aranceles/tributos, despacho, certificaciones, transporte local (guía §14)
 - [ ] 🤖 Costos de venta en ML: comisión, envío, cuotas, publicidad, devoluciones
-- [ ] 🤖 Cálculo: costo puesto en Argentina, precio de venta objetivo, margen, ROI, punto de equilibrio
+- [x] 🤖 Cálculo por unidad: costo puesto en Argentina, margen, ROI y precio mínimo para no perder (`services/margin.py`, Decimal). Valores generales compartidos (dólar, comisión ML, costo fijo, impuestos) en `business_params`; cada candidato puede pisar comisión e impuestos (2026-12-21)
+- [ ] 🤖 Precio de venta objetivo (para un margen deseado)
 - [ ] 🤖 Pantalla de simulador ("¿y si traigo 100 unidades?")
 - [ ] 👤 Validar supuestos impositivos/aduaneros con despachante o contador (no usar régimen de pequeños envíos para fines comerciales)
 
@@ -170,6 +181,8 @@ Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tar
 - [x] 🤖 Tabla `candidates` compartida (producto, búsqueda, estado, nota, precio de venta manual, quién y cuándo) + API `/candidates` (2026-12-20)
 - [x] 🤖 Botón "☆ Candidato" en vista rápida y ficha; pantalla *Candidatos* con estados (me interesa / comparando / traer / descartado), precio y nota editables (2026-12-20)
 - [x] 🤖 El precio de venta (de ML si lo informa; si no, el manual) alimenta "¿Conviene traerlo?" y Comparar (2026-12-20)
+- [x] 🤖 Margen en Candidatos (columna + desglose editable), en la ficha y en Comparar ("Mayor margen") (2026-12-21)
+- [x] 🤖 Marcar como candidato un producto de *Más vendidos* cargado a mano (2026-12-21)
 
 ### 6.1 Recomendaciones
 
@@ -267,3 +280,4 @@ Queda pendiente de decisión: 👤 fuente del tipo de cambio (oficial, MEP o tar
 | 2026-12-21 | Revisado a pedido del usuario si "lo más buscado" era real: los datos venían de ML, pero se interpretaban mal. Según la doc oficial `/trends` trae 3 bloques y tomábamos los primeros (el de **mayor crecimiento**: picos como "ajolote" o "caja navideña") como "N.º más buscado". Ahora se usa el bloque **más deseadas** (mayor volumen; general: notebook, aire acondicionado, celulares…), los otros bloques van con su nombre, los términos se curan (descartados: buscar, tiendas oficiales, "mecado libre chile", criaderos…) y se muestra la fecha. El histórico sigue guardando la lista cruda. Verificado: ruff, 57 tests (8 nuevos), build, lint y lectura con datos reales de Neon (0 llamadas). | Completar los productos de los términos nuevos (botón de la portada). |
 | 2026-12-21 | Nuevo foco acordado con el usuario: **1) más vendidos, 2) tendencias (qué sube/baja), 3) margen ML vs. afuera**; se descartan visitas y competencia. Prueba real (1 llamada, sin caché): `/highlights` sigue en 403 aunque el token ya tiene *Métricas del negocio* y *Publicación y sincronización* → bloqueo de política de ML, no de permisos. | 👤 Consulta a soporte de developers de ML. 🤖 Calculadora de margen y tendencias semanales (no dependen del bloqueo). |
 | 2026-12-21 | Intento de ticket a soporte de developers: *Accesos* no tiene opciones aplicables y *Productos → Métricas* es "canal exclusivo para integradores certificados del Developer Partner Program". Conclusión: más vendidos por API no está al alcance de la app. | 👤 Decidir plan B para la señal de ventas (carga manual asistida / AliExpress). 🤖 Calculadora de margen. |
+| 2026-12-21 | **Nuevo foco implementado** (3 partes): 1) **Calculadora de margen** por candidato con valores generales compartidos; 2) **Más vendidos cargados a mano** como portada (relevamientos con movimientos, semanas en el top y ventas aprox.; enlace a la página pública de ML); 3) **Tendencias semana a semana** (sube/baja/nueva/cambió de bloque, oportunidades tempranas, aviso de captura vieja). Menú: Demanda (Más vendidos, Tendencias) y Negocio (Candidatos y margen, Comparar, Catálogo). Se quitó la pantalla de más vendidos por API y la vidriera de portada (sigue dentro de Tendencias); *Actualizar* ya no pide más vendidos (403 seguro). Dos migraciones nuevas (`business_params` + costos en `candidates`; `manual_surveys`/`manual_survey_entries`). Verificado: ruff, 75 tests (+18), build, lint y recorrido en navegador con base de prueba (corregidos: "1.200" leído como 1,2 y mismo producto con/sin enlace tomado como nuevo). | 👤 Cargar el dólar y relevar las primeras categorías; 👤 tramitar AliExpress. |

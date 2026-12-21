@@ -372,3 +372,28 @@ export interface CategoryRankings {
   latest: SurveyView | null
   history: SurveySummary[]
 }
+
+/* ---------- Tendencias semana a semana ---------- */
+export interface TrendMovement {
+  keyword: string
+  position: number
+  group: TrendGroup
+  group_rank: number
+  /** first = no hay captura anterior · block = cambió de bloque · up/down/same dentro del bloque */
+  movement: 'first' | 'new' | 'block' | 'up' | 'down' | 'same'
+  previous_group: TrendGroup | null
+  previous_rank: number | null
+  weeks_in_list: number
+  weeks_window: number
+  rising_streak: number
+  /** Pasó de "en alza" a "más buscado", o lleva 2+ semanas seguidas en alza. */
+  opportunity: boolean
+}
+
+export interface TrendHistory {
+  category_id: string | null
+  weeks: string[]
+  terms: TrendMovement[]
+  left: { keyword: string; group: TrendGroup; group_rank: number }[]
+}
+

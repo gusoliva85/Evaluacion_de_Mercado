@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
-import type { Overview, RubroSummary, TrendGroup, TrendKeyword } from '@/api/types'
+import type { Overview, RubroSummary, TrendGroup, TrendKeyword, TrendMovement } from '@/api/types'
 import { ErrorBox, Spinner } from '@/components/feedback'
 import { Icon } from '@/components/Icon'
 import { DemandSection } from '@/features/demand/DemandSection'
-import { formatCompact, formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { daysSince, formatCompact, formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { TREND_GROUP } from '@/lib/trends'
 
 const CALLS_PER_RUBRO = 3
@@ -151,16 +151,20 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
     queryFn: () => mlApi.trends(categoryId ?? undefined),
     enabled: allTerms,
   })
+  const history = useQuery({ queryKey: qk.trendsHistory(categoryId ?? undefined), queryFn: () => mlApi.trendsHistory(categoryId ?? undefined) })
+  // Sólo tendencias: "más vendidos" por API está bloqueado para la app (sería una llamada perdida).
   const refresh = useMutation({
-    mutationFn: async () => {
-      if (!categoryId) return
-      await Promise.allSettled([mlApi.bestSellers(categoryId, true), mlApi.trends(categoryId, true)])
-    },
+    mutationFn: () => mlApi.trends(categoryId ?? undefined, true),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: qk.overview })
       qc.invalidateQueries({ queryKey: qk.usage })
+      qc.invalidateQueries({ queryKey: qk.trends(categoryId ?? undefined) })
+      qc.invalidateQueries({ queryKey: qk.trendsHistory(categoryId ?? undefined) })
     },
   })
+  const moves = new Map((history.data?.terms ?? []).map((m) => [m.keyword, m]))
+  const opportunities = (history.data?.terms ?? []).filter((m) => m.opportunity)
+  const weeks = history.data?.weeks.length ?? 0
 
   const d = demand.data
   const products = d?.products ?? []
@@ -174,6 +178,7 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
   const shownPopular = all ? block('popular') : []
   const discarded = full.data && allTerms ? full.data.discarded : []
   const dataDate = (allTerms && full.data?.captured_at) || capturedAt
+  const age = dataDate ? daysSince(dataDate) : null
   const max = Math.max(1, shownTerms.length)
   const inShop = new Set(products.map((p) => p.term))
 
@@ -190,21 +195,43 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
           <h2>{name}</h2>
           <p>
             {rubro && rubro.total_items !== null ? `${formatNumber(rubro.total_items)} publicaciones activas · ` : categoryId ? '' : 'Las búsquedas más hechas del país · '}
-            {rubro?.best_sellers_status === 'available' ? 'ranking de ventas disponible'
-              : rubro?.best_sellers_status === 'blocked' ? 'ranking de ventas bloqueado por ML'
-                : 'búsquedas, no ventas'}
+            búsquedas de la semana, no ventas · las ventas están en <Link to={categoryId ? `/?cat=${categoryId}` : '/'} className="lb-hero-link">Más vendidos</Link>
           </p>
         </div>
         <div className="row">
           {categoryId && <Link className="btn btn-ghost-dark" to={`/catalogo?cat=${categoryId}`}><Icon name="box" size={16} /> Catálogo</Link>}
-          {categoryId && (
-            <button className="btn btn-ghost-dark" onClick={() => refresh.mutate()} disabled={refresh.isPending} title="Pide de nuevo ranking y búsquedas del rubro">
-              <Icon name="refresh" size={16} /> {refresh.isPending ? 'Actualizando…' : 'Actualizar (~2 llamadas)'}
-            </button>
-          )}
+          <button className="btn btn-ghost-dark" onClick={() => refresh.mutate()} disabled={refresh.isPending} title="Pide a ML la lista de esta semana y la guarda como captura">
+            <Icon name="refresh" size={16} /> {refresh.isPending ? 'Actualizando…' : 'Actualizar tendencias (1 llamada)'}
+          </button>
         </div>
       </header>
-      <ErrorBox error={refresh.error ?? full.error} />
+      <ErrorBox error={refresh.error ?? full.error ?? history.error} />
+      {age !== null && age >= 7 && (
+        <div className="alert alert-warning">Las tendencias tienen {age} días. ML las renueva cada semana: tocá <b>Actualizar tendencias</b> para sumar la captura de esta semana (1 llamada).</div>
+      )}
+      <section className="lb-panel lb-opps" aria-labelledby="opps-title">
+        <div className="spread">
+          <h3 id="opps-title">Oportunidades tempranas</h3>
+          <span className="muted small">{weeks} captura{weeks === 1 ? '' : 's'} semanal{weeks === 1 ? '' : 'es'} guardada{weeks === 1 ? '' : 's'} · hasta 4 ≈ un mes</span>
+        </div>
+        {weeks < 2 ? (
+          <p className="muted small">Hace falta la captura de la semana que viene para comparar. Con dos o más, acá aparecen las búsquedas que pasaron de "en alza" a "más buscado" o que llevan 2+ semanas en alza.</p>
+        ) : opportunities.length === 0 ? (
+          <p className="muted small">Esta semana no hay búsquedas que hayan pasado de "en alza" a "más buscado" ni que lleven 2+ semanas en alza.</p>
+        ) : (
+          <div className="vt-chips">
+            {opportunities.map((m) => (
+              <Link key={m.keyword} className="vt-chip opp" to={`/catalogo?q=${encodeURIComponent(m.keyword)}${categoryId ? `&cat=${categoryId}` : ''}`}
+                title={m.movement === 'block' ? 'Pasó de en alza a más buscado' : `${m.rising_streak} semanas seguidas en alza`}>
+                ★ {m.keyword} <span className="muted small">{m.movement === 'block' ? 'ahora más buscado' : `${m.rising_streak} sem. en alza`}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {history.data && history.data.left.length > 0 && (
+          <p className="muted small">Dejaron de estar entre las más buscadas: {history.data.left.map((l) => `«${l.keyword}»`).join(', ')}.</p>
+        )}
+      </section>
 
       <div className="lb-cols">
         {/* Ranking de búsquedas: número grande + barra; "ver productos" filtra la vidriera. */}
@@ -227,6 +254,7 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
                       ? <button className="link-btn panel-link" onClick={() => pick(t.keyword)}>ver productos</button>
                       : <Link className="panel-link" to={`/catalogo?q=${encodeURIComponent(t.keyword)}${categoryId ? `&cat=${categoryId}` : ''}`}>buscar en catálogo</Link>}
                   </div>
+                  <MoveBadge m={moves.get(t.keyword)} />
                   <div className="lb-rank-bar"><div style={{ width: `${Math.max(6, Math.round(((max - i) / max) * 100))}%` }} /></div>
                 </div>
               </li>
@@ -286,6 +314,19 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
       </div>
     </>
   )
+}
+
+/** Movimiento de una búsqueda contra la captura de ~una semana antes. */
+function MoveBadge({ m }: { m?: TrendMovement }) {
+  if (!m || m.movement === 'first') return null
+  const weeks = <span className="mv-weeks" title={`Aparece en ${m.weeks_in_list} de las últimas ${m.weeks_window} capturas semanales`}>{m.weeks_in_list}/{m.weeks_window} semanas</span>
+  const diff = Math.abs((m.previous_rank ?? m.group_rank) - m.group_rank)
+  const badge = m.movement === 'new' ? <span className="mv mv-new">NUEVA</span>
+    : m.movement === 'block' ? <span className="mv mv-up" title={`La semana pasada estaba en ${TREND_GROUP[m.previous_group!].title.toLowerCase()}`}>↑ {m.previous_group === 'growth' ? 'venía en alza' : 'cambió de bloque'}</span>
+      : m.movement === 'up' ? <span className="mv mv-up" title={`Estaba ${m.previous_rank}.ª`}>▲ {diff}</span>
+        : m.movement === 'down' ? <span className="mv mv-down" title={`Estaba ${m.previous_rank}.ª`}>▼ {diff}</span>
+          : <span className="mv mv-same">= igual</span>
+  return <div className="lb-rank-meta">{badge} {weeks}</div>
 }
 
 /** Otro bloque de la lista de ML (en alza / ganando búsquedas), como chips que llevan al catálogo. */

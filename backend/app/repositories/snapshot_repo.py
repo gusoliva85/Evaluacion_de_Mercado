@@ -96,6 +96,23 @@ class SnapshotRepository:
             stmt = stmt.where(TrendSnapshot.category_id == category_id)
         return [(r[0], r[1]) for r in self.db.execute(stmt)]
 
+    def trends_history(self, category_id: str | None, limit: int = 60) -> list[TrendSnapshot]:
+        """Capturas de tendencias (con sus términos), de la más nueva a la más vieja."""
+        cat = (
+            (TrendSnapshot.category_id == category_id)
+            if category_id
+            else (TrendSnapshot.category_id.is_(None))
+        )
+        return list(
+            self.db.scalars(
+                select(TrendSnapshot)
+                .where(cat)
+                .order_by(TrendSnapshot.captured_at.desc())
+                .options(selectinload(TrendSnapshot.entries))
+                .limit(limit)
+            )
+        )
+
     def latest_trends(self, category_id: str | None, since: datetime) -> TrendSnapshot | None:
         cat = (
             (TrendSnapshot.category_id == category_id)

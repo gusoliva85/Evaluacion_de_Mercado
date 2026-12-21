@@ -46,14 +46,24 @@ def summary(s: ManualSurvey, entries: int | None = None) -> SurveySummary:
     )
 
 
+def _keys(e: ManualSurveyEntry) -> set[str]:
+    """Un producto se reconoce por su ID de ML o por su título: así coincide aunque una semana
+    se haya cargado con enlace y otra sin."""
+    return {e.match_key, match_key(e.title, None)}
+
+
+def _find(e: ManualSurveyEntry, entries: list[ManualSurveyEntry]) -> ManualSurveyEntry | None:
+    keys = _keys(e)
+    return next((x for x in entries if keys & _keys(x)), None)
+
+
 def build_view(history: list[ManualSurvey]) -> SurveyView:
     """Vista del relevamiento más nuevo de `history` (ordenado del más nuevo al más viejo)."""
     current, previous = history[0], (history[1] if len(history) > 1 else None)
     window = history[:WINDOW]
-    prev_by_key = {e.match_key: e for e in previous.entries} if previous else {}
     entries = []
     for e in current.entries:
-        before = prev_by_key.get(e.match_key)
+        before = _find(e, previous.entries) if previous else None
         if previous is None or before is None:
             movement = "new"
         elif before.position > e.position:
@@ -74,17 +84,14 @@ def build_view(history: list[ManualSurvey]) -> SurveyView:
                 movement=movement,
                 previous_position=before.position if before else None,
                 previous_sold_approx=before.sold_approx if before else None,
-                weeks_in_top=sum(
-                    1 for s in window if any(x.match_key == e.match_key for x in s.entries)
-                ),
+                weeks_in_top=sum(1 for s in window if _find(e, s.entries) is not None),
                 weeks_window=len(window),
             )
         )
-    current_keys = {e.match_key for e in current.entries}
     dropped = [
         DroppedEntry(title=e.title, url=e.url, previous_position=e.position)
         for e in (previous.entries if previous else [])
-        if e.match_key not in current_keys
+        if _find(e, current.entries) is None
     ]
     return SurveyView(
         survey=summary(current),
