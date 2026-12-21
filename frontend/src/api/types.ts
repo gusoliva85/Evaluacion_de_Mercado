@@ -209,6 +209,8 @@ export interface DemandProduct {
   term_position: number
   term_group: TrendGroup
   rank_in_term: number
+  /** Tipo de producto en el que se buscó (predictor de ML), p. ej. «Notebooks». */
+  term_domain: string | null
   audience: string
   /** Motivo si el producto quizá no es lo buscado (heurística del backend). */
   match_warning: string | null
@@ -221,6 +223,8 @@ export interface Demand {
   source: 'searches' | 'best_sellers'
   terms_total: number
   terms_ready: number
+  /** Búsquedas de la categoría cuyo tipo de producto es de otro rubro (se omiten). */
+  terms_outside: string[]
   terms_captured_at: string | null
   products: DemandProduct[]
   calls_made: number

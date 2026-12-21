@@ -3,6 +3,8 @@
 Mientras ML no habilite el ranking de más vendidos (/highlights), la demanda se aproxima así:
 términos más buscados (/trends, bloque "más deseadas": el de mayor volumen de búsqueda, ya
 curado) → productos de catálogo de cada término (/products/search).
+Cada término se busca dentro de su tipo de producto (dominio predicho por ML, ver domain_match):
+sin eso, "notebook" traía libros y "celulares" fundas.
 Es una señal de BÚSQUEDAS, no de ventas, y la API la expone así (`source="searches"`). El orden
 de los productos dentro de un término es la relevancia del buscador de ML, no sus ventas.
 """
@@ -22,16 +24,18 @@ from app.core.errors import (
     UpstreamRateLimitError,
 )
 from app.repositories.catalog_repo import CategoryRepository
-from app.schemas.market import DemandOut, DemandProduct
+from app.schemas.market import CatalogProduct, DemandOut, DemandProduct, DomainPrediction
 from app.services.audience import audience_of
+from app.services.domain_match import prefer_predicted, resolve_domains
 from app.services.match_quality import match_warning
 from app.services.trend_curation import curate, most_searched
 
 log = logging.getLogger(__name__)
 
 TERMS_GENERAL = 20  # decisión del usuario (2026-12-19): volumen "medio" = el bloque entero
-TERMS_RUBRO = 5
+TERMS_RUBRO = 8
 PRODUCTS_PER_TERM = 3
+CATEGORY_LOOKUPS = 2
 # Misma búsqueda que la pantalla Catálogo (limit 20, offset 0): comparten caché.
 SEARCH_LIMIT = 20
 PAUSE_BETWEEN_CALLS = 0.5
@@ -42,15 +46,18 @@ class DemandService:
         self.ml = ml
         self.categories = CategoryRepository(db)
         self._sleep = sleep
+        self._last_calls = 0
 
     def top_products(self, category_id: str | None, fetch: bool) -> DemandOut:
         """fetch=False → sólo datos guardados (0 llamadas). fetch=True → baja lo que falte."""
         name = self.categories.names([category_id]).get(category_id) if category_id else None
         limit = TERMS_RUBRO if category_id else TERMS_GENERAL
         calls_before = self.ml.calls_made
+        self._last_calls = calls_before
         mode = nullcontext() if fetch else self.ml.cached_only()
 
         captured_at = None
+        outside: set[str] = set()
 
         def out(status: str, terms_ready: int, products: list[DemandProduct], total: int):
             return DemandOut(
@@ -60,6 +67,7 @@ class DemandService:
                 source="searches",
                 terms_total=total,
                 terms_ready=terms_ready,
+                terms_outside=sorted(outside),
                 terms_captured_at=captured_at,
                 products=products,
                 calls_made=self.ml.calls_made - calls_before,
@@ -74,14 +82,52 @@ class DemandService:
             except NotCachedError:
                 return out("pending", 0, [], limit)
 
+        # Pasada 1: qué tipo de producto es cada búsqueda (1 llamada por término, caché 30 días).
+        predictions: dict[str, list[DomainPrediction]] = {}
+        for term in terms:
+            with nullcontext() if fetch else self.ml.cached_only():
+                try:
+                    predictions[term.keyword] = self._predictions(term.keyword)
+                except NotCachedError:
+                    continue
+            self._pause_if_called()
+        domains = resolve_domains(predictions)
+
+        # En una categoría, ML mezcla búsquedas de otros rubros ("mate pro x2" en Celulares):
+        # sólo cuentan las que tienen un tipo de producto dentro de la categoría.
+        if category_id:
+            for kw in list(predictions):
+                with nullcontext() if fetch else self.ml.cached_only():
+                    try:
+                        inside = self._domain_inside(domains.get(kw), predictions[kw], category_id)
+                    except NotCachedError:
+                        del predictions[kw]
+                        continue
+                self._pause_if_called()
+                if inside is None and domains.get(kw):
+                    outside.add(kw)  # ML sabe qué es y es de otro rubro
+                domains[kw] = inside  # None sin certeza: se busca por texto en la categoría
+
+        # Pasada 2: los productos de cada búsqueda, dentro de su tipo de producto.
         products: list[DemandProduct] = []
         seen: set[str] = set()
         ready = 0
         for term in terms:
-            calls = self.ml.calls_made
+            if term.keyword not in predictions:
+                continue
+            if term.keyword in outside:
+                ready += 1
+                continue
+            domain = domains.get(term.keyword)
             with nullcontext() if fetch else self.ml.cached_only():
                 try:
-                    found, _ = self.ml.catalog_products(term.keyword, category_id, SEARCH_LIMIT, 0)
+                    found, _ = self.ml.catalog_products(
+                        term.keyword,
+                        None if domain else category_id,
+                        SEARCH_LIMIT,
+                        0,
+                        domain_id=domain.domain_id if domain else None,
+                    )
                 except NotCachedError:
                     continue
                 except (CallBudgetExceededError, UpstreamRateLimitError):
@@ -90,7 +136,11 @@ class DemandService:
                     log.info("Término '%s' sin productos: %s", term.keyword, exc.code)
                     continue
             ready += 1
-            for i, p in enumerate(found[:PRODUCTS_PER_TERM], start=1):
+            if domain:  # por las dudas: sólo productos del tipo elegido
+                found = [p for p in found if p.domain_id in (None, domain.domain_id)]
+            else:
+                found = prefer_predicted(found, predictions[term.keyword], lambda p: p.domain_id)
+            for i, p in enumerate(_distinct(found)[:PRODUCTS_PER_TERM], start=1):
                 if p.id in seen:
                     continue
                 seen.add(p.id)
@@ -101,12 +151,67 @@ class DemandService:
                         term_position=term.group_rank,
                         term_group=term.group,
                         rank_in_term=i,
+                        term_domain=domain.domain_name or domain.category_name if domain else None,
                         audience=audience_of(p),
                         match_warning=match_warning(term.keyword, p),
                     )
                 )
-            if self.ml.calls_made > calls:  # sólo se espera si de verdad se llamó a ML
-                self._sleep(PAUSE_BETWEEN_CALLS)
+            self._pause_if_called()
 
         status = "available" if ready == len(terms) else ("partial" if ready else "pending")
         return out(status, ready, products, len(terms))
+
+    def _domain_inside(
+        self,
+        chosen: DomainPrediction | None,
+        predictions: list[DomainPrediction],
+        category_id: str,
+    ) -> DomainPrediction | None:
+        """El tipo de producto de la búsqueda que pertenece a la categoría (primero el elegido,
+        después los demás en el orden de ML; a lo sumo CATEGORY_LOOKUPS consultas de categoría,
+        guardadas 7 días). None si ninguno pertenece."""
+        ordered = ([chosen] if chosen else []) + [p for p in predictions if p is not chosen]
+        for pred in ordered[:CATEGORY_LOOKUPS]:
+            if not pred.category_id:
+                continue
+            if pred.category_id == category_id:
+                return pred
+            try:
+                path = self.ml.category(pred.category_id).path
+            except (NotCachedError, CallBudgetExceededError, UpstreamRateLimitError):
+                raise
+            except AppError:
+                continue
+            if any(c.id == category_id for c in path):
+                return pred
+        return None
+
+    def _pause_if_called(self) -> None:
+        """Espacia las llamadas reales a ML (lo que sale de la caché no espera)."""
+        if self.ml.calls_made > self._last_calls:
+            self._last_calls = self.ml.calls_made
+            self._sleep(PAUSE_BETWEEN_CALLS)
+
+    def _predictions(self, keyword: str) -> list[DomainPrediction]:
+        """Tipos de producto probables; [] si ML no los da (se busca sólo por texto)."""
+        try:
+            return self.ml.domain_predictions(keyword)
+        except (NotCachedError, CallBudgetExceededError, UpstreamRateLimitError):
+            raise
+        except AppError as exc:
+            log.info("Sin dominio para '%s': %s", keyword, exc.code)
+            return []
+
+
+def _distinct(found: list[CatalogProduct]) -> list[CatalogProduct]:
+    """Un producto por modelo: ML tiene una ficha por color o capacidad ("Moto G9 Rosa",
+    "Moto G9 Azul") que comparten la ficha madre (parent_id), o fichas con el mismo nombre."""
+    keys: set[str] = set()
+    out = []
+    for p in found:
+        name = " ".join(p.name.lower().split())
+        mine = {f"name:{name}"} | ({f"parent:{p.parent_id}"} if p.parent_id else set())
+        if not mine & keys:
+            keys |= mine
+            out.append(p)
+    return out

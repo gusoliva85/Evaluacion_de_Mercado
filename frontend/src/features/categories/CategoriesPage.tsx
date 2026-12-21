@@ -57,7 +57,7 @@ export function CategoriesPage() {
               <div className="row">
                 <Link className="btn" to={`/buscado/${d.id}`} state={{ name: d.name }}>Lo más buscado</Link>
                 <Link className="btn" to={`/catalogo?cat=${d.id}`}>Ver catálogo</Link>
-                <Link className="btn" to={`/?cat=${d.id}`}>Más vendidos</Link>
+                <Link className="btn" to={`/?cat=${d.id}`}>Lo más pedido</Link>
                 {d.permalink && <a className="btn" href={d.permalink} target="_blank" rel="noreferrer">Abrir en ML ↗</a>}
               </div>
             </div>

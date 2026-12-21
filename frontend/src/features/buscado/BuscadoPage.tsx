@@ -195,7 +195,7 @@ function Detail({ categoryId, name, rubro, terms, rising, capturedAt, loadAllTer
           <h2>{name}</h2>
           <p>
             {rubro && rubro.total_items !== null ? `${formatNumber(rubro.total_items)} publicaciones activas · ` : categoryId ? '' : 'Las búsquedas más hechas del país · '}
-            búsquedas de la semana, no ventas · las ventas están en <Link to={categoryId ? `/?cat=${categoryId}` : '/'} className="lb-hero-link">Más vendidos</Link>
+            búsquedas de la semana, no ventas · sus productos, en <Link to={categoryId ? `/?cat=${categoryId}` : '/'} className="lb-hero-link">Lo más pedido</Link>
           </p>
         </div>
         <div className="row">

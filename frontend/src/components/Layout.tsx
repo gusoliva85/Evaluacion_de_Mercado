@@ -10,7 +10,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
   {
     section: 'Demanda',
     items: [
-      { to: '/', label: 'Más vendidos', icon: 'flame', end: true },
+      { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
       { to: '/buscado', label: 'Tendencias', icon: 'trend' },
     ],
   },
@@ -27,6 +27,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
     items: [
       { to: '/categorias', label: 'Categorías', icon: 'search' },
       { to: '/historico', label: 'Histórico', icon: 'clock' },
+      { to: '/relevamientos', label: 'Relevamientos a mano', icon: 'download' },
       { to: '/datos', label: 'Datos crudos', icon: 'code' },
       { to: '/conexion', label: 'Conexión', icon: 'link' },
     ],

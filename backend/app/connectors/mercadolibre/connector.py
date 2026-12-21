@@ -16,6 +16,7 @@ from app.schemas.market import (
     CatalogProduct,
     CategoryDetailOut,
     CategoryOut,
+    DomainPrediction,
     Listing,
     TrendKeyword,
 )
@@ -155,8 +156,29 @@ class MercadoLibreConnector:
         results = [self._listing_from_product(r) for r in data.get("results", [])]
         return results, (data.get("paging") or {}).get("total")
 
+    def domain_predictions(self, q: str, limit: int = 4) -> list[DomainPrediction]:
+        """Tipos de producto probables para un texto, en el orden del predictor de ML."""
+        data = self._c.get(
+            f"/sites/{self.site_id}/domain_discovery/search", {"q": q, "limit": limit}
+        )
+        return [
+            DomainPrediction(
+                domain_id=d["domain_id"],
+                domain_name=d.get("domain_name"),
+                category_id=d.get("category_id"),
+                category_name=d.get("category_name"),
+            )
+            for d in data or []
+            if d.get("domain_id")
+        ]
+
     def catalog_products(
-        self, q: str | None, category_id: str | None, limit: int, offset: int
+        self,
+        q: str | None,
+        category_id: str | None,
+        limit: int,
+        offset: int,
+        domain_id: str | None = None,
     ) -> tuple[list[CatalogProduct], int | None]:
         data = self._c.get(
             "/products/search",
@@ -165,6 +187,7 @@ class MercadoLibreConnector:
                 "site_id": self.site_id,
                 "q": q,
                 "category": category_id,
+                "domain_id": domain_id,
                 "limit": limit,
                 "offset": offset,
             },

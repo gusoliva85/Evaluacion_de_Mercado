@@ -29,7 +29,7 @@ export function MasVendidosPage() {
     <div className="lb">
       <aside className="lb-index" aria-label="Categorías relevadas">
         <div className="lb-index-head">
-          <h1>Más vendidos</h1>
+          <h1>Relevamientos a mano</h1>
           <span className="muted small">Ranking real de ML · lo cargan ustedes, una vez por semana</span>
         </div>
         <nav className="lb-index-list">
@@ -58,7 +58,7 @@ export function MasVendidosPage() {
 
       <section className="lb-detail" aria-live="polite">
         <ErrorBox error={index.error} />
-        {cat ? <Detail key={cat} categoryId={cat} onDeleted={() => navigate('/')} /> : <Intro />}
+        {cat ? <Detail key={cat} categoryId={cat} onDeleted={() => navigate('/relevamientos')} /> : <Intro />}
       </section>
     </div>
   )

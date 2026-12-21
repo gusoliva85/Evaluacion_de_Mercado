@@ -33,6 +33,7 @@ def test_audience_mapping():
 
 def setup(ml_api):
     ml_api.add("/trends/MLA", [{"keyword": "botines"}, {"keyword": "mesa plegable"}])
+    ml_api.add("/sites/MLA/domain_discovery/search", [])  # ML no sabe el tipo: sólo texto
 
     def search(req):
         import httpx
@@ -65,7 +66,7 @@ def test_demand_fetch_then_served_from_cache(client, ml_api, store_token):
     setup(ml_api)
     r = client.get("/api/v1/mercadolibre/demand", params={"fetch": True}).json()
     assert r["status"] == "available" and r["source"] == "searches"
-    assert r["calls_made"] == 3  # 1 tendencias + 2 términos
+    assert r["calls_made"] == 5  # 1 tendencias + 2 términos × (dominio + búsqueda)
     ids = [p["product"]["id"] for p in r["products"]]
     assert ids == ["MLA1", "MLA2", "MLA3", "MLA9"]  # top 3 por término, sin repetidos
     assert [p["audience"] for p in r["products"]] == ["Hombre", "Mujer", "General", "Niños"]
@@ -94,3 +95,134 @@ def test_match_warning_flags_clear_mismatches():
     assert match_warning("piletas", named("Pileta Estructural 3000 L")) is None
     assert match_warning("nokia 1100 2026", named("Nokia 1100 desbloqueado")) is None
     assert match_warning("fundas iphone", named("Funda iPhone 15 silicona")) is None
+
+
+def test_pick_domain_prefers_the_prediction_that_names_the_search():
+    from app.schemas.market import DomainPrediction as D
+    from app.services.domain_match import pick_domain
+
+    # Respuestas reales de ML (2026-12-21): su primera predicción no es la que corresponde.
+    notebook = [
+        D(domain_id="MLA-NOTEBOOKS_AND_WRITING_PADS", domain_name="Cuadernos y libretas"),
+        D(domain_id="MLA-PLANNERS_AND_PERSONAL_DIARIES", domain_name="Agendas y diarios"),
+        D(domain_id="MLA-NOTEBOOKS", domain_name="Notebooks"),
+    ]
+    assert pick_domain("notebook", notebook).domain_id == "MLA-NOTEBOOKS"
+    aire = [
+        D(domain_id="MLA-VEHICLE_AC", domain_name="Rejillas de aire acondicionado para vehículos"),
+        D(domain_id="MLA-COOLERS", domain_name="Climatizadores portátiles"),
+        D(domain_id="MLA-AIR_CONDITIONERS", domain_name="Aires acondicionados"),
+    ]
+    assert pick_domain("aire acondicionado", aire).domain_id == "MLA-AIR_CONDITIONERS"
+    lava = [
+        D(domain_id="MLA-MINI_WASHING_MACHINES", domain_name="Mini lavarropas"),
+        D(domain_id="MLA-WASHING_MACHINES", domain_name="Lavarropas"),
+        D(domain_id="MLA-TOY_WASHING_MACHINES", domain_name="Lavarropas de juguete"),
+    ]
+    assert pick_domain("lavarropas", lava).domain_id == "MLA-WASHING_MACHINES"
+    cel = [D(domain_id="MLA-CELLPHONES", domain_name="Celulares y smartphones")]
+    assert pick_domain("celulares", cel).domain_id == "MLA-CELLPHONES"
+    # Si ninguna predicción nombra la búsqueda: None (se resuelve con las reglas 2 a 4).
+    assert pick_domain("samsung s23 ultra", cel) is None
+    assert pick_domain("lo que sea", []) is None
+
+
+def test_resolve_reuses_a_related_search_and_prefers_predicted_domains():
+    from app.schemas.market import DomainPrediction as D
+    from app.services.domain_match import prefer_predicted, resolve_domains
+
+    ac = D(domain_id="MLA-AIR_CONDITIONERS", domain_name="Aires acondicionados")
+    trim = D(domain_id="MLA-VEHICLE_TRIM", domain_name="Piezas de moldura de tablero")
+    chosen = resolve_domains({"aire acondicionado": [ac], "aire acondicionado inverter": [trim]})
+    assert chosen["aire acondicionado inverter"] is ac
+    cell = D(domain_id="MLA-CELLPHONES", domain_name="Celulares y smartphones")
+    sign = D(domain_id="MLA-SIGNS", domain_name="Carteles decorativos")
+    chosen = resolve_domains({"iphone 17": [cell], "blue label": [sign]})
+    assert chosen["iphone 17"] is cell  # nombra un modelo: se confía en ML
+    assert chosen["blue label"] is None  # whisky, no carteles: se busca por texto
+
+    found = [("funda", "MLA-CELLPHONE_COVERS"), ("s23", "MLA-CELLPHONES")]
+    cel = [
+        D(domain_id="MLA-CELLPHONES", domain_name="Celulares y smartphones"),
+        D(domain_id="MLA-CELLPHONE_COVERS", domain_name="Fundas"),
+    ]
+    assert prefer_predicted(found, cel, lambda f: f[1]) == [("s23", "MLA-CELLPHONES")]
+    assert prefer_predicted(found, [], lambda f: f[1]) == found
+
+
+def test_demand_searches_inside_the_predicted_domain(client, ml_api, store_token):
+    import httpx
+
+    store_token()
+    ml_api.add("/trends/MLA", [{"keyword": "notebook"}])
+    ml_api.add(
+        "/sites/MLA/domain_discovery/search",
+        [
+            {"domain_id": "MLA-NOTEBOOKS_AND_WRITING_PADS", "category_name": "Cuadernos"},
+            {
+                "domain_id": "MLA-NOTEBOOKS",
+                "domain_name": "Notebooks",
+                "category_name": "Notebooks",
+            },
+        ],
+    )
+
+    def search(req):
+        assert req.url.params["domain_id"] == "MLA-NOTEBOOKS"
+        res = [
+            {**prod("MLA1"), "name": "Notebook HP 14", "domain_id": "MLA-NOTEBOOKS"},
+            {**prod("MLA2"), "name": "Notebook Pastel5", "domain_id": "MLA-BOOKS"},
+        ]
+        return httpx.Response(200, json={"paging": {"total": 2}, "results": res})
+
+    ml_api.add("/products/search", search)
+    r = client.get("/api/v1/mercadolibre/demand", params={"fetch": True}).json()
+    assert [p["product"]["id"] for p in r["products"]] == ["MLA1"]  # el libro queda afuera
+    assert r["products"][0]["term_domain"] == "Notebooks"
+
+
+def test_category_keeps_only_searches_of_that_category(client, ml_api, store_token):
+    """En Celulares, ML lista "mate pro x2": su tipo de producto es de otro rubro y se omite.
+    Las fichas por color de un mismo modelo (misma ficha madre) cuentan una vez."""
+    import httpx
+
+    store_token()
+    ml_api.add("/trends/MLA/MLA1051", [{"keyword": "mate pro x2"}, {"keyword": "moto g9"}])
+
+    def predict(req):
+        if req.url.params["q"] == "mate pro x2":
+            return httpx.Response(
+                200,
+                json=[{"domain_id": "MLA-MATES", "domain_name": "Mates", "category_id": "MLA9"}],
+            )
+        cell = {"domain_id": "MLA-CELLPHONES", "domain_name": "Celulares", "category_id": "MLA1055"}
+        return httpx.Response(200, json=[cell])
+
+    ml_api.add("/sites/MLA/domain_discovery/search", predict)
+    root = {"id": "MLA1051", "name": "Celulares y Teléfonos"}
+    ml_api.add("/categories/MLA9", {"id": "MLA9", "name": "Mates", "path_from_root": []})
+    ml_api.add(
+        "/categories/MLA1055",
+        {
+            "id": "MLA1055",
+            "name": "Celulares",
+            "path_from_root": [root, {"id": "MLA1055", "name": "Celulares"}],
+        },
+    )
+
+    def search(req):
+        assert req.url.params["domain_id"] == "MLA-CELLPHONES"
+        res = [
+            {**prod("MLA1"), "name": "Moto G9 Rosa", "parent_id": "MLAP1"},
+            {**prod("MLA2"), "name": "Moto G9 Azul", "parent_id": "MLAP1"},
+            {**prod("MLA3"), "name": "Moto G9 Plus", "parent_id": "MLAP2"},
+        ]
+        return httpx.Response(200, json={"paging": {"total": 3}, "results": res})
+
+    ml_api.add("/products/search", search)
+    r = client.get(
+        "/api/v1/mercadolibre/demand", params={"category_id": "MLA1051", "fetch": True}
+    ).json()
+    assert r["status"] == "available"
+    assert r["terms_outside"] == ["mate pro x2"]
+    assert [p["product"]["id"] for p in r["products"]] == ["MLA1", "MLA3"]

@@ -49,7 +49,8 @@ def demand(
     fetch: bool = False,
 ) -> DemandOut:
     """Productos más pedidos (por búsquedas). `fetch=false`: sólo lo guardado (0 llamadas).
-    `fetch=true`: baja lo que falte (top 20 general / top 5 por rubro, 1 llamada por término)."""
+    `fetch=true`: baja lo que falte (top 20 general / top 8 por categoría, ≈2 llamadas por
+    término: tipo de producto + búsqueda)."""
     return svc.top_products(category_id, fetch)
 
 

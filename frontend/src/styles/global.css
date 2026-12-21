@@ -590,7 +590,7 @@ tr.is-open > * { border-bottom-color: transparent; }
 .lb-index { background: var(--c-surface); border: var(--hairline); border-radius: var(--radius-md); overflow: hidden; position: sticky; top: var(--space-5); max-height: calc(100vh - 2 * var(--space-5)); display: flex; flex-direction: column; }
 @media (max-width: 1000px) { .lb-index { position: static; max-height: 360px; } }
 .lb-index-head { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--stone-100); }
-.lb-index-head h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.lb-index-head h1, .lb-index-head h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .lb-index-head .input { width: 100%; box-sizing: border-box; }
 .lb-index-list { display: flex; flex-direction: column; padding: 8px; overflow-y: auto; }
 .lb-item { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border-radius: var(--radius-sm); font-size: 14px; color: var(--c-text); }
@@ -682,3 +682,9 @@ tr.is-open > * { border-bottom-color: transparent; }
 .lb-rank-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .lb-hero-link { color: inherit; text-decoration: underline; }
 
+
+/* Lo más pedido · árbol de categorías (Todo Argentina → categoría → subcategoría) */
+.tree .lb-item { padding-top: 8px; padding-bottom: 8px; }
+.tree-path { font-weight: 600; }
+.tree-caret { color: var(--rocket); font-size: 11px; width: 10px; flex: none; }
+.lb-item.on .tree-caret { color: var(--jet-text); }

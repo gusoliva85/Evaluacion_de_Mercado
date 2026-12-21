@@ -50,7 +50,7 @@ export function DemandSection({
   })
   const [audience, setAudience] = useState<string>('Todos')
   const [hideDoubtful, setHideDoubtful] = useState(false)
-  const [onePerTerm, setOnePerTerm] = useState(true)
+  const [onePerTerm, setOnePerTerm] = useState(categoryId === null)
   const [termState, setTermState] = useState<string | null>(null)
   const controlled = termProp !== undefined
   const term = controlled ? termProp : termState
@@ -75,7 +75,7 @@ export function DemandSection({
 
   const askBuild = () => {
     const ok = window.confirm(
-      `Se van a pedir a Mercado Libre los productos de ${missing} términos (≈${missing + (d?.status === 'pending' ? 1 : 0)} llamadas, ` +
+      `Se van a pedir a Mercado Libre los productos de ${missing} términos (≈${missing * 2 + (d?.status === 'pending' ? 1 : 0)} llamadas, ` +
       `espaciadas). Lo ya guardado no se vuelve a pedir. ¿Continuar?`,
     )
     if (ok) build.mutate()
@@ -133,7 +133,7 @@ export function DemandSection({
             <div className="row vt-hero-actions">
               {incomplete && !autoFetch && (
                 <button className="btn btn-primary" onClick={askBuild} disabled={build.isPending}>
-                  <Icon name="download" size={16} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing} llamadas)`}
+                  <Icon name="download" size={16} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing * 2} llamadas)`}
                 </button>
               )}
               {actions}
@@ -145,7 +145,7 @@ export function DemandSection({
             <div><dd>{d.terms_ready}</dd><dt>búsquedas{d.terms_ready < d.terms_total ? ` de ${d.terms_total}` : ''}</dt></div>
             <div><dd>{products.length}</dd><dt>productos</dt></div>
             <div><dd className={doubtful ? 'warn' : ''}>{doubtful}</dd><dt>dudosos</dt></div>
-            <div><dd className={withPrice ? '' : 'off'}>{withPrice}</dd><dt>con precio</dt></div>
+            {withPrice > 0 && <div><dd>{withPrice}</dd><dt>con precio</dt></div>}
           </dl>
         )}
       </header>}
@@ -153,7 +153,7 @@ export function DemandSection({
         <div className="note row">
           Faltan productos de {missing} {missing === 1 ? 'búsqueda' : 'búsquedas'}.
           <button className="btn btn-primary btn-sm" onClick={askBuild} disabled={build.isPending}>
-            <Icon name="download" size={14} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing} llamadas)`}
+            <Icon name="download" size={14} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing * 2} llamadas)`}
           </button>
         </div>
       )}
@@ -207,10 +207,16 @@ export function DemandSection({
           {/* 4 · Grilla de tarjetas. */}
           <div className="vt-grid" ref={gridRef}>
             {shown.map((p) => (
-              <Card key={p.product.id} p={p} total={d.terms_total} more={term ? 0 : perTerm(p.term)} onMore={() => pickTerm(p.term)} />
+              <Card key={p.product.id} p={p} total={d.terms_total} more={term || !onePerTerm ? 0 : perTerm(p.term)} onMore={() => pickTerm(p.term)} />
             ))}
           </div>
           {shown.length === 0 && <div className="card empty">No hay productos con estos filtros.</div>}
+
+          {d.terms_outside.length > 0 && (
+            <p className="muted small">
+              Se omitieron {d.terms_outside.length} búsquedas que ML lista en esta categoría pero son de otros rubros: {d.terms_outside.map((t) => `«${t}»`).join(', ')}.
+            </p>
+          )}
 
           <div className="vt-foot">
             {term ? (
@@ -241,9 +247,9 @@ function Card({ p, total, more, onMore }: { p: DemandProduct; total: number; mor
         <span className={`vt-badge${p.term_position <= 3 ? ' top' : ''}`}>{trendBadge(p.term_position, p.term_group)}</span>
       </Link>
       <div className="vt-body">
-        <span className="vt-meta">«{p.term}» · {p.audience}</span>
+        <span className="vt-meta" title={p.term_domain ? `Buscado dentro de «${p.term_domain}»` : 'Buscado por texto'}>«{p.term}»{p.term_domain ? ` · ${p.term_domain}` : ''}{p.audience !== 'General' ? ` · ${p.audience}` : ''}</span>
         <h3><Link to={to} state={{ item: p }}>{p.product.name}</Link></h3>
-        <span className={`vt-price${p.product.price ? '' : ' ph'}`}>{p.product.price ? formatMoney(p.product.price, p.product.currency) : '$ —'}</span>
+        {p.product.price && <span className="vt-price">{formatMoney(p.product.price, p.product.currency)}</span>}
         {p.match_warning && <span className="vt-warn">⚠ {p.match_warning}</span>}
         <div className="vt-bottom">
           <div className={`signal${p.match_warning ? ' dim' : ''}`} title={`Búsqueda n.º ${p.term_position} de ${total} · el orden dentro de la búsqueda es la relevancia de ML, no ventas`}>

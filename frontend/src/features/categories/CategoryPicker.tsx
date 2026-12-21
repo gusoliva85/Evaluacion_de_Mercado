@@ -50,7 +50,6 @@ export function CategoryPicker({ value, onChange, allowEmpty = false, emptyLabel
           <button className="btn" onClick={() => onChange(parentId ?? '')}>↑ Subir nivel</button>
         </div>
       )}
-      {path.length > 1 && <span className="muted small">{path.map((p) => p.name).join(' › ')}</span>}
     </div>
   )
 }

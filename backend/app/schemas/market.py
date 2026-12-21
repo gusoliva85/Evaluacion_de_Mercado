@@ -50,6 +50,15 @@ class CatalogProduct(BaseModel):
     currency: str | None = None
 
 
+class DomainPrediction(BaseModel):
+    """Qué tipo de producto es una búsqueda, según el predictor de ML (domain_discovery)."""
+
+    domain_id: str
+    domain_name: str | None = None
+    category_id: str | None = None
+    category_name: str | None = None
+
+
 class CatalogSearchOut(BaseModel):
     query: str | None
     category_id: str | None
@@ -250,6 +259,8 @@ class DemandProduct(BaseModel):
     term_position: int  # puesto del término dentro de su bloque (ver term_group)
     term_group: TrendGroup = "desired"
     rank_in_term: int  # orden del producto dentro de la búsqueda de ese término
+    # Tipo de producto en el que se buscó (predictor de dominios de ML), p. ej. "Notebooks".
+    term_domain: str | None = None
     audience: str  # Hombre | Mujer | Niños | Bebés | Unisex | General
     # Motivo si el producto quizá no es lo que se buscaba (heurística, ver match_quality).
     match_warning: str | None = None
@@ -264,6 +275,8 @@ class DemandOut(BaseModel):
     source: str  # "searches" (búsquedas→catálogo) | "best_sellers" (cuando ML lo habilite)
     terms_total: int
     terms_ready: int
+    # Búsquedas de la categoría cuyo tipo de producto es de otro rubro (se omiten).
+    terms_outside: list[str] = []
     terms_captured_at: datetime | None = None  # cuándo se bajaron los términos de ML
     products: list[DemandProduct]
     calls_made: int = 0

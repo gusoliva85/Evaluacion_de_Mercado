@@ -16,6 +16,8 @@ _RULES: list[tuple[re.Pattern[str], timedelta]] = [
     (re.compile(r"^/products/"), timedelta(hours=24)),
     (re.compile(r"^/items"), timedelta(hours=6)),
     (re.compile(r"^/sites/[A-Z]{3}/search"), timedelta(hours=6)),
+    # Qué tipo de producto es una búsqueda: casi no cambia.
+    (re.compile(r"^/sites/[A-Z]{3}/domain_discovery/"), timedelta(days=30)),
 ]
 DEFAULT_TTL = timedelta(hours=6)
 
