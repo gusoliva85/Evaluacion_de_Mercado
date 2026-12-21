@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.margin import MarginOut
 from app.schemas.market import CatalogProduct
 
 CandidateStatus = Literal["interesa", "comparando", "traer", "descartado"]
@@ -24,6 +25,12 @@ class CandidateUpdate(BaseModel):
     # Precio de venta manual (ARS). null + clear_sale_price=true lo borra.
     sale_price: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999999"))
     clear_sale_price: bool = False
+    # Costos del margen: se cambian sólo los enviados; null los borra (vuelve al valor general).
+    supplier_price_usd: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999"))
+    supplier_shipping_usd: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999"))
+    ml_shipping_ars: Decimal | None = Field(default=None, ge=0, le=Decimal("999999999999"))
+    ml_fee_pct: Decimal | None = Field(default=None, ge=0, le=100)
+    import_tax_pct: Decimal | None = Field(default=None, ge=0, le=500)
 
 
 class CandidateOut(BaseModel):
@@ -37,6 +44,12 @@ class CandidateOut(BaseModel):
     sale_price: Decimal | None
     sale_currency: str
     sale_price_source: str | None
+    supplier_price_usd: Decimal | None = None
+    supplier_shipping_usd: Decimal | None = None
+    ml_shipping_ars: Decimal | None = None
+    ml_fee_pct: Decimal | None = None  # propio del candidato (None = el general)
+    import_tax_pct: Decimal | None = None
+    margin: MarginOut
     created_by: str
     updated_by: str
     created_at: datetime

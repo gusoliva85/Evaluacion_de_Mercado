@@ -10,6 +10,7 @@ import { STATUS_LABEL, useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare } from '@/lib/compare'
 import { formatDate, formatMoney } from '@/lib/format'
 import { demandSignal, gtinOf, groupAttributes, knowHighlights, visibleAttributes } from '@/lib/product'
+import { formatPct, marginTone } from '@/lib/margin'
 import { trendBadge } from '@/lib/trends'
 
 /** Ficha de producto con la distribución de Mercado Libre (ver ESTILO.md › Ficha):
@@ -214,11 +215,15 @@ export function ProductPage() {
 
             <dl className="pd-figures">
               <div><dt>Precio de venta</dt><dd className={sale ? '' : 'ph'}>{sale ? sale.value : 'sin dato'}</dd></div>
-              <div><dt>Precio afuera</dt><dd className="ph">USD —</dd></div>
-              <div><dt>Puesto en AR</dt><dd className="ph">ARS —</dd></div>
-              <div><dt>Margen</dt><dd className="acc">— %</dd></div>
+              <div><dt>Precio afuera</dt><dd className={candidate?.supplier_price_usd ? '' : 'ph'}>{candidate?.supplier_price_usd ? `USD ${Number(candidate.supplier_price_usd).toLocaleString('es-AR')}` : 'USD —'}</dd></div>
+              <div><dt>Ganancia por unidad</dt><dd className={candidate?.margin.complete ? '' : 'ph'}>{candidate?.margin.complete ? formatMoney(candidate.margin.profit) : '$ —'}</dd></div>
+              <div><dt>Margen</dt><dd className={`acc tone-${candidate ? marginTone(candidate.margin) : 'off'}`}>{formatPct(candidate?.margin.margin_pct)}</dd></div>
             </dl>
-            <span className="pd-demand-note">Falta AliExpress y costos de importación.</span>
+            <span className="pd-demand-note">
+              {!candidate ? 'Agregalo a candidatos para cargar costos y calcular el margen.'
+                : candidate.margin.complete ? <>Detalle y costos en <Link to="/candidatos">Candidatos</Link>.</>
+                  : <>Falta: {candidate.margin.missing.join(', ')} · cargalo en <Link to="/candidatos">Candidatos</Link>.</>}
+            </span>
             {candidate && <div className="pd-cand">Candidato · <b>{STATUS_LABEL[candidate.status]}</b>{candidate.note && <> · {candidate.note}</>}</div>}
 
             <CandidateButton className="btn btn-primary btn-block" input={candidateInput} labels={{ off: 'Agregar a candidatos', on: '★ En candidatos' }} />

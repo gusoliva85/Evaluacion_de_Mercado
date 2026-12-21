@@ -50,5 +50,8 @@ function applyPatch(c: Candidate, d: CandidatePatch): Candidate {
   const next = { ...c, ...(d.status ? { status: d.status } : {}), ...(d.note !== undefined ? { note: d.note.trim() } : {}) }
   if (d.clear_sale_price) return { ...next, sale_price: null, sale_price_source: null }
   if (d.sale_price !== undefined) return { ...next, sale_price: d.sale_price, sale_price_source: 'manual' }
-  return next
+  // Costos: se ven al instante; el margen lo recalcula el backend al responder.
+  const costs = (['supplier_price_usd', 'supplier_shipping_usd', 'ml_shipping_ars', 'ml_fee_pct', 'import_tax_pct'] as const)
+    .filter((k) => d[k] !== undefined)
+  return costs.length ? { ...next, ...Object.fromEntries(costs.map((k) => [k, d[k]])) } : next
 }

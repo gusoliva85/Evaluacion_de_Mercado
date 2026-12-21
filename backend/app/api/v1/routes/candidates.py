@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.security import check_csrf_header
 from app.db.session import get_db
 from app.schemas.candidates import CandidateIn, CandidateOut, CandidateUpdate
+from app.schemas.margin import BusinessParamsIn, BusinessParamsOut
 from app.services.candidate_service import CandidateService
 
 router = APIRouter(prefix="/candidates", tags=["candidatos"])
@@ -27,6 +28,17 @@ def _user(request: Request) -> str:
 def list_candidates(svc: SvcDep) -> list[CandidateOut]:
     """Candidatos de todos los usuarios (no llama a ninguna API)."""
     return svc.list()
+
+
+@router.get("/params", response_model=BusinessParamsOut)
+def get_params(svc: SvcDep) -> BusinessParamsOut:
+    """Dólar, comisión de ML e impuestos por defecto de la calculadora de margen."""
+    return svc.get_params()
+
+
+@router.put("/params", response_model=BusinessParamsOut, dependencies=[Depends(check_csrf_header)])
+def update_params(data: BusinessParamsIn, request: Request, svc: SvcDep) -> BusinessParamsOut:
+    return svc.update_params(data, _user(request))
 
 
 @router.post("", response_model=CandidateOut, dependencies=[Depends(check_csrf_header)])

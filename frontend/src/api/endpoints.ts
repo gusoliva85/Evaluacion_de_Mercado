@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { http } from './client'
 import type {
-  AuthStatus, AuthorizeResponse, Candidate, CandidateInput, CandidatePatch, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
+  AuthStatus, AuthorizeResponse, BusinessParams, BusinessParamsPatch, Candidate, CandidateInput, CandidatePatch, BestSellers, CallUsage, SessionInfo, CatalogProduct, CatalogSearch, Category,
   CategoryDetail, Demand, Overview, RawResponse, RubroSummary, RawResponseSummary, SearchResult, SnapshotSummary, Trends,
 } from './types'
 
@@ -51,6 +51,8 @@ export const candidatesApi = {
   add: (data: CandidateInput) => http.post<Candidate>('/candidates', data),
   update: (id: number, data: CandidatePatch) => http.patch<Candidate>(`/candidates/${id}`, data),
   remove: (id: number) => http.delete<void>(`/candidates/${id}`),
+  params: () => http.get<BusinessParams>('/candidates/params'),
+  updateParams: (data: BusinessParamsPatch) => http.put<BusinessParams>('/candidates/params', data),
 }
 
 /** Claves de cache de React Query centralizadas (evita strings sueltos). */
@@ -68,6 +70,7 @@ export const qk = {
   overview: ['ml', 'overview'] as const,
   session: ['session'] as const,
   candidates: ['candidates'] as const,
+  params: ['candidates', 'params'] as const,
   usage: ['ml', 'usage'] as const,
   demand: (categoryId: string | null) => ['ml', 'demand', categoryId ?? 'general'] as const,
   catalogSearch: (p: object) => ['ml', 'catalog', 'search', p] as const,

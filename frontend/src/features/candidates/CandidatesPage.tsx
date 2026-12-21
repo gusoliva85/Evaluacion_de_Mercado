@@ -6,6 +6,9 @@ import { PageHeader } from '@/components/PageHeader'
 import { STATUS_LABEL, useCandidateActions, useCandidates } from '@/lib/candidates'
 import { compareStore, useCompare } from '@/lib/compare'
 import { formatDate, formatMoney } from '@/lib/format'
+import { formatPct, marginTone } from '@/lib/margin'
+import { MarginDetail } from './MarginDetail'
+import { ParamsPanel } from './ParamsPanel'
 
 const STATUSES = Object.keys(STATUS_LABEL) as CandidateStatus[]
 
@@ -17,22 +20,24 @@ export function CandidatesPage() {
   const items = list.data ?? []
   const count = (s: CandidateStatus) => items.filter((c) => c.status === s).length
   const shown = items.filter((c) => filter === 'todos' || c.status === filter)
-  const withPrice = items.filter((c) => c.sale_price).length
+  const withMargin = items.filter((c) => c.margin.complete)
+  const best = [...withMargin].sort((a, b) => Number(b.margin.margin_pct) - Number(a.margin.margin_pct))[0]
 
   return (
     <>
       <PageHeader
         eyebrow="Productos · Candidatos"
         title="Qué evaluamos traer"
-        subtitle="Lista compartida entre los dos usuarios. El precio de venta lo toma de Mercado Libre cuando lo informa; si no, cargalo a mano."
+        subtitle="Lista compartida entre los dos usuarios. Cargá precio de venta en ML y costo del proveedor: la app calcula cuánto ganás por unidad."
       />
       <div className="stack">
+        <ParamsPanel />
         {list.isLoading && <Spinner />}
         <ErrorBox error={list.error ?? update.error ?? remove.error} />
 
         {list.data && items.length === 0 && (
           <div className="card empty">
-            Todavía no hay candidatos. En <Link to="/" style={{ color: 'var(--rocket-data)' }}>Lo más pedido</Link> o en una ficha tocá <b>☆ Candidato</b>.
+            Todavía no hay candidatos. En <Link to="/buscado" style={{ color: 'var(--rocket-data)' }}>Lo más buscado</Link> o en una ficha tocá <b>☆ Candidato</b>.
           </div>
         )}
 
@@ -41,8 +46,12 @@ export function CandidatesPage() {
             <div className="kpis">
               <Kpi label="Candidatos" value={items.length} sub="productos marcados" />
               <Kpi label="Para traer" value={count('traer')} sub="decididos" tone={count('traer') ? 'good' : undefined} />
-              <Kpi label="Comparando" value={count('comparando')} sub="en evaluación" />
-              <Kpi label="Con precio de venta" value={withPrice} sub={`de ${items.length} · ML o manual`} tone={withPrice < items.length ? 'warn' : undefined} />
+              <Kpi label="Con margen calculado" value={withMargin.length} sub={`de ${items.length} · faltan precio o costo`} tone={withMargin.length < items.length ? 'warn' : undefined} />
+              <div className="kpi">
+                <div className="label">Mejor margen</div>
+                <div className={`value ${best ? `tone-${marginTone(best.margin)}` : 'off'}`}>{best ? formatPct(best.margin.margin_pct) : '— %'}</div>
+                <div className="sub">{best ? best.product.name : 'cargá precio y costo'}</div>
+              </div>
             </div>
 
             <div className="seg" role="tablist" aria-label="Estado">
@@ -59,6 +68,7 @@ export function CandidatesPage() {
                   <th scope="col">Producto</th>
                   <th scope="col">Estado</th>
                   <th scope="col" className="num">Precio de venta</th>
+                  <th scope="col" className="num">Margen</th>
                   <th scope="col">Nota</th>
                   <th scope="col">Última edición</th>
                   <th scope="col"><span className="sr-only">Acciones</span></th>
@@ -92,6 +102,8 @@ function CandidateRow({ c }: { c: Candidate }) {
   const inCompare = compare.some((x) => x.product.id === c.product.id)
   const [note, setNote] = useState(c.note)
   const [price, setPrice] = useState(c.sale_price_source === 'manual' ? Number(c.sale_price).toString() : '')
+  const [open, setOpen] = useState(false)
+  const m = c.margin
   const p = c.product
   const pic = p.pictures[0]
   const fromMl = c.sale_price_source === 'mercadolibre'
@@ -109,7 +121,8 @@ function CandidateRow({ c }: { c: Candidate }) {
   }
 
   return (
-    <tr>
+    <>
+    <tr className={open ? 'is-open' : ''}>
       <th scope="row">
         <div className="prod-cell">
           {pic ? <img className="thumb" src={pic} alt="" loading="lazy" /> : <div className="thumb" />}
@@ -138,6 +151,13 @@ function CandidateRow({ c }: { c: Candidate }) {
           </>
         )}
       </td>
+      <td className="num">
+        <button className={`margin-cell tone-${marginTone(m)}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}
+          title={m.complete ? 'Ver el desglose' : `Falta: ${m.missing.join(', ')}`}>
+          <b>{m.complete ? formatPct(m.margin_pct) : 'Cargar costos'}</b>
+          <span className="cell-sub">{m.complete ? `${formatMoney(m.profit)} por unidad` : `falta ${m.missing.length} dato${m.missing.length > 1 ? 's' : ''}`} {open ? '▴' : '▾'}</span>
+        </button>
+      </td>
       <td>
         <input className="input note-input" placeholder="Agregar nota…" aria-label="Nota" maxLength={4000}
           value={note} onChange={(e) => setNote(e.target.value)}
@@ -156,5 +176,11 @@ function CandidateRow({ c }: { c: Candidate }) {
         </div>
       </td>
     </tr>
+    {open && (
+      <tr className="margin-row">
+        <td colSpan={7}><MarginDetail c={c} onSave={save} /></td>
+      </tr>
+    )}
+    </>
   )
 }

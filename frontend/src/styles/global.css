@@ -348,6 +348,39 @@ label.field { display: flex; flex-direction: column; gap: var(--space-2); font-s
 .candidates-table .status-descartado { color: var(--c-text-muted); }
 .price-input { width: 120px; min-height: 34px; text-align: right; font-family: var(--font-mono); font-size: 13px; }
 .note-input { width: 100%; min-width: 180px; min-height: 34px; font-size: 13px; }
+
+/* ---------- Margen (ver ESTILO.md › Candidatos y margen) ---------- */
+.tone-good { color: var(--c-success); }
+.tone-warn { color: var(--c-warning); }
+.tone-bad { color: var(--c-danger); }
+.tone-off { color: var(--c-text-muted); }
+.num-field { display: inline-flex; align-items: center; gap: 6px; }
+.num-field .input { width: 120px; min-height: 34px; text-align: right; font-family: var(--font-mono); font-size: 13px; }
+.num-field.needs .input { border-color: var(--rocket); background: var(--c-warning-bg); }
+.num-affix { font-family: var(--font-mono); font-size: 12px; color: var(--c-text-muted); }
+.params-panel { display: flex; flex-direction: column; gap: var(--space-4); }
+.params-panel h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.params-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+.params-grid label, .margin-inputs label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.params-grid label > span, .margin-inputs label > span { font-weight: 600; }
+.params-grid small { color: var(--c-text-muted); font-size: 11.5px; line-height: 1.35; }
+.margin-cell { all: unset; cursor: pointer; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 4px 6px; border-radius: var(--radius-sm, 6px); }
+.margin-cell:hover { background: var(--flat-fill-hover); }
+.margin-cell:focus-visible { outline: 2px solid var(--rocket); outline-offset: 2px; }
+.margin-cell b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.margin-cell.tone-off b { font-size: 13px; font-weight: 600; color: var(--rocket-data); }
+tr.is-open > * { border-bottom-color: transparent; }
+.margin-row > td { background: var(--stone-50); }
+.margin-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: var(--space-5); padding: var(--space-3) var(--space-2); }
+.margin-inputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-4); align-content: start; }
+.margin-break { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.margin-break > div { display: flex; justify-content: space-between; gap: 12px; }
+.margin-break dt { color: var(--c-text-muted); }
+.margin-break dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.margin-break .total { border-top: 1px solid var(--c-border); margin-top: 4px; padding-top: 6px; font-weight: 700; }
+.margin-break .total dt { color: inherit; }
+.margin-detail .warn-line { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 900px) { .margin-detail { grid-template-columns: 1fr; } }
 .candidates-table .btn-sm { white-space: nowrap; }
 
 /* ---------- Panel estándar (bloques de contenido) ---------- */

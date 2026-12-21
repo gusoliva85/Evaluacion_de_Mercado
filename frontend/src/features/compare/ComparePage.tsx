@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
 import { useCandidates } from '@/lib/candidates'
+import { formatPct, marginTone } from '@/lib/margin'
 import { compareStore, useCompare, type CompareItem } from '@/lib/compare'
 import { formatMoney } from '@/lib/format'
 import { visibleAttributes } from '@/lib/product'
@@ -44,6 +45,9 @@ export function ComparePage() {
   }
 
   const best = [...items].filter((i) => i.term_position).sort((a, b) => a.term_position! - b.term_position!)[0]
+  const topMargin = candidates
+    .filter((c) => c.margin.complete && items.some((it) => it.product.id === c.product.id))
+    .sort((a, b) => Number(b.margin.margin_pct) - Number(a.margin.margin_pct))[0]
   const richest = [...items].sort((a, b) => visibleAttributes(b.product).length - visibleAttributes(a.product).length)[0]
   const shown = rows.filter((r) => !onlyDiff || r.differs)
 
@@ -82,6 +86,16 @@ export function ComparePage() {
                 <td className="ph">[USD —]</td>
               </tr>
               <tr>
+                <th scope="row">Margen</th>
+                {items.map((it) => {
+                  const m = candidates.find((c) => c.product.id === it.product.id)?.margin
+                  if (!m) return <td key={it.product.id} className="ph">no es candidato</td>
+                  if (!m.complete) return <td key={it.product.id} className="ph">falta: {m.missing.join(', ')}</td>
+                  return <td key={it.product.id} className={`tone-${marginTone(m)}`}><b>{formatPct(m.margin_pct)}</b><div className="cell-sub">{formatMoney(m.profit)} por unidad</div></td>
+                })}
+                <td className="ph">—</td>
+              </tr>
+              <tr>
                 <th scope="row">Búsqueda</th>
                 {items.map((it) => <td key={it.product.id}>{it.term ? <>«{it.term}» · {it.term_position}.º</> : '—'}{it.match_warning && <div className="warn-line">Dudoso: {it.match_warning}</div>}</td>)}
                 <td className="ph">—</td>
@@ -105,7 +119,11 @@ export function ComparePage() {
         <section className="kpis">
           <div className="kpi"><div className="label">Más buscado</div><div className="value" style={{ fontSize: 20 }}>{best ? short(best) : '—'}</div><div className="sub">{best ? `«${best.term}» · puesto ${best.term_position}` : 'sin datos de búsqueda'}</div></div>
           <div className="kpi"><div className="label">Ficha más completa</div><div className="value good" style={{ fontSize: 20 }}>{short(richest)}</div><div className="sub">{visibleAttributes(richest.product).length} atributos informados</div></div>
-          <div className="kpi" style={{ borderStyle: 'dashed' }}><div className="label">Mayor margen</div><div className="value off" style={{ fontSize: 20 }}>[pendiente]</div><div className="sub">falta precio en ML y oferta de afuera</div></div>
+          <div className="kpi"><div className="label">Mayor margen</div>
+            {topMargin
+              ? <><div className={`value tone-${marginTone(topMargin.margin)}`} style={{ fontSize: 20 }}>{formatPct(topMargin.margin.margin_pct)}</div><div className="sub">{topMargin.product.name}</div></>
+              : <><div className="value off" style={{ fontSize: 20 }}>— %</div><div className="sub">cargá precio y costo en Candidatos</div></>}
+          </div>
         </section>
       </div>
     </>

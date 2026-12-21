@@ -254,6 +254,13 @@ export interface Candidate {
   sale_price: string | null // Decimal serializado
   sale_currency: string
   sale_price_source: 'manual' | 'mercadolibre' | null
+  /** Costos del margen (a mano). null = vacío / usar el valor general. */
+  supplier_price_usd: string | null
+  supplier_shipping_usd: string | null
+  ml_shipping_ars: string | null
+  ml_fee_pct: string | null
+  import_tax_pct: string | null
+  margin: Margin
   created_by: string
   updated_by: string
   created_at: string
@@ -272,4 +279,42 @@ export interface CandidatePatch {
   note?: string
   sale_price?: string
   clear_sale_price?: boolean
+  /** null borra el valor (los % vuelven al general). */
+  supplier_price_usd?: string | null
+  supplier_shipping_usd?: string | null
+  ml_shipping_ars?: string | null
+  ml_fee_pct?: string | null
+  import_tax_pct?: string | null
 }
+
+/** Desglose por unidad en ARS (calculado en el backend con Decimal). */
+export interface Margin {
+  complete: boolean
+  missing: string[]
+  sale_price: string | null
+  ml_fee: string | null
+  ml_fixed_fee: string | null
+  ml_shipping: string | null
+  supplier_cost: string | null
+  import_taxes: string | null
+  total_cost: string | null
+  profit: string | null
+  margin_pct: string | null
+  roi_pct: string | null
+  breakeven_price: string | null
+  ml_fee_pct: string
+  import_tax_pct: string
+  fx_ars_per_usd: string | null
+}
+
+/** Valores generales de la calculadora (compartidos). */
+export interface BusinessParams {
+  fx_ars_per_usd: string | null
+  ml_fee_pct: string
+  ml_fixed_fee_ars: string
+  import_tax_pct: string
+  updated_by: string
+  updated_at: string | null
+}
+
+export type BusinessParamsPatch = Partial<Pick<BusinessParams, 'fx_ars_per_usd' | 'ml_fee_pct' | 'ml_fixed_fee_ars' | 'import_tax_pct'>>

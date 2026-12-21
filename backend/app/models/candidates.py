@@ -27,6 +27,15 @@ class Candidate(Base):
     sale_price: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     sale_currency: Mapped[str] = mapped_column(String(3), default="ARS")
     sale_price_source: Mapped[str | None] = mapped_column(String(20))  # manual | mercadolibre
+    # Costos para el margen (a mano hasta tener API del proveedor). USD = del proveedor.
+    supplier_price_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    supplier_shipping_usd: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    ml_shipping_ars: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2)
+    )  # envío que paga el vendedor
+    # Si están vacíos se usan los de BusinessParams.
+    ml_fee_pct: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    import_tax_pct: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     created_by: Mapped[str] = mapped_column(String(80))
     updated_by: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
