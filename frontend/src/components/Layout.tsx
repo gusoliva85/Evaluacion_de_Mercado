@@ -6,11 +6,11 @@ import { Icon } from '@/components/Icon'
 import { useCandidates } from '@/lib/candidates'
 import { useCompare } from '@/lib/compare'
 
-const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string; count?: 'compare' | 'candidates' }[] }[] = [
+const NAV: { section: string; items: { to: string; label: string; icon: string; end?: boolean; tag?: string; count?: 'compare' | 'candidates'; also?: string }[] }[] = [
   {
     section: 'Demanda',
     items: [
-      { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
+      { to: '/', label: 'Lo más pedido', icon: 'flame', end: true, also: '/producto/' },
       { to: '/buscado', label: 'Tendencias', icon: 'trend' },
     ],
   },
@@ -64,7 +64,7 @@ export function Layout() {
           <div key={s.section}>
             <div className="nav-section">{s.section}</div>
             {s.items.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => `nav-link${isActive || (n.also && location.pathname.startsWith(n.also)) ? ' active' : ''}`}>
                 <span className="ico"><Icon name={n.icon} /></span>
                 {n.label}
                 {n.tag && <span className="nav-tag">{n.tag}</span>}

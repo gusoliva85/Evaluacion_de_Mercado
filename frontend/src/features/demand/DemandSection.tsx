@@ -178,7 +178,7 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
           {/* 4 · Grilla de tarjetas. */}
           <div className="vt-grid" ref={gridRef}>
             {shown.map((p) => (
-              <Card key={p.product.id} p={p} total={d.terms_total} more={term || !onePerTerm ? 0 : perTerm(p.term)} onMore={() => pickTerm(p.term)} />
+              <Card key={p.product.id} p={p} categoryId={categoryId} total={d.terms_total} more={term || !onePerTerm ? 0 : perTerm(p.term)} onMore={() => pickTerm(p.term)} />
             ))}
           </div>
           {shown.length === 0 && <div className="card empty">No hay productos con estos filtros.</div>}
@@ -206,11 +206,11 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions }:
 
 /** Tarjeta de la vidriera: foto con cartel del puesto, búsqueda, nombre, precio, aviso de dudoso,
  *  barra de demanda y acciones (ver todos los de la búsqueda, comparar, candidato). */
-function Card({ p, total, more, onMore }: { p: DemandProduct; total: number; more: number; onMore: () => void }) {
+function Card({ p, total, more, onMore, categoryId }: { p: DemandProduct; total: number; more: number; onMore: () => void; categoryId: string | null }) {
   const compare = useCompare()
   const inCompare = compare.some((c) => c.product.id === p.product.id)
   const pic = p.product.pictures[0]
-  const to = `/catalogo/${p.product.id}`
+  const to = `/producto/${p.product.id}${categoryId ? `?cat=${categoryId}` : ''}`
   return (
     <article className="vt-card">
       <Link to={to} state={{ item: p }} className="vt-pic" tabIndex={-1} aria-hidden="true">

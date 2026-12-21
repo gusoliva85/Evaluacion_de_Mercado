@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useId, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { mlApi, qk } from '@/api/endpoints'
 import type { CatalogProduct, DemandProduct } from '@/api/types'
 import { CandidateButton } from '@/components/CandidateButton'
@@ -22,7 +22,13 @@ export function ProductPage() {
   const { id = '' } = useParams()
   const qc = useQueryClient()
   const location = useLocation()
-  const demand = useQuery({ queryKey: qk.demand(null), queryFn: () => mlApi.demand(null) })
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // Abierta desde Lo más pedido (/producto/:id?cat=): el "volver" y el menú quedan ahí.
+  const fromPedido = location.pathname.startsWith('/producto/')
+  const cat = params.get('cat')
+  const demand = useQuery({ queryKey: qk.demand(cat), queryFn: () => mlApi.demand(cat) })
+  const category = useQuery({ queryKey: qk.category(cat ?? ''), queryFn: () => mlApi.category(cat!), enabled: Boolean(cat), staleTime: 24 * 60 * 60_000 })
   const fromState = (location.state as { item?: DemandProduct } | null)?.item
   const item = fromState?.product.id === id ? fromState : demand.data?.products.find((p) => p.product.id === id)
   const candidates = useCandidates()
@@ -59,9 +65,12 @@ export function ProductPage() {
   const inCompare = compare.some((c) => c.product.id === p.id)
   const toggleCompare = () =>
     inCompare ? compareStore.remove(p.id) : compareStore.add({ product: p, term: item?.term, term_position: item?.term_position, match_warning: item?.match_warning })
+  // Mismo puesto = misma búsqueda (en el orden de ML). Similares = mismo tipo de producto, otras búsquedas.
+  const shared = item ? (demand.data?.products ?? []).filter((x) => x.term === item.term).sort((a, b) => a.rank_in_term - b.rank_in_term) : []
   const similar = (demand.data?.products ?? [])
-    .filter((x) => x.product.id !== p.id && (x.term === item?.term || (p.domain_id && x.product.domain_id === p.domain_id)))
+    .filter((x) => x.term !== item?.term && x.product.id !== p.id && p.domain_id && x.product.domain_id === p.domain_id)
     .slice(0, 3)
+  const productLink = (x: DemandProduct) => fromPedido ? `/producto/${x.product.id}${cat ? `?cat=${cat}` : ''}` : `/catalogo/${x.product.id}`
   const gtin = gtinOf(p)
   const attrs = visibleAttributes(p)
   const groups = groupAttributes(p)
@@ -89,7 +98,14 @@ export function ProductPage() {
 
   return (
     <div className="pd">
-      <div className="crumbs"><Link to="/buscado">Volver a Tendencias</Link> <span className="sep">|</span> <span className="cap">{domain ?? 'producto'}</span></div>
+      <div className="crumbs">
+        {fromPedido
+          ? <Link className="pd-back" to={cat ? `/?cat=${cat}` : '/'}>← Volver a Lo más pedido{cat && category.data ? ` · ${category.data.name}` : ''}</Link>
+          : location.key !== 'default'
+            ? <button className="link-btn pd-back" onClick={() => navigate(-1)}>← Volver</button>
+            : <Link className="pd-back" to="/catalogo">← Volver al catálogo</Link>}
+        <span className="sep">|</span> <span className="cap">{domain ?? 'producto'}</span>
+      </div>
 
       <div className="pd-grid">
         {/* 1 · Bloque principal: fotos | datos (como la ficha de ML). */}
@@ -98,7 +114,7 @@ export function ProductPage() {
 
           <div className="pd-info">
             <div className="pd-info-top">
-              <span>Catálogo ML · Calidad <b className={`q q-${quality.toLowerCase()}`}>{quality}</b></span>
+              <span title="Cuántos datos tiene cargada la ficha en el catálogo de ML (la completa quien la crea, no ML)">Ficha de ML · <b className={`q q-${quality.toLowerCase()}`}>{quality === 'Pobre' ? 'pocos datos' : quality === 'Aceptable' ? 'datos básicos' : 'datos completos'}</b> ({attrs.length})</span>
               {p.permalink && <a href={p.permalink} target="_blank" rel="noreferrer">Ver en ML ↗</a>}
             </div>
             {item && <span className="pd-badge">{trendBadge(item.term_position, item.term_group)} en «{item.term}»</span>}
@@ -144,6 +160,28 @@ export function ProductPage() {
             )}
           </div>
         </section>
+
+        {/* 1b · El puesto de Lo más pedido lo comparten los productos de la misma búsqueda. */}
+        {shared.length > 1 && item && (
+          <section className="pd-shared" aria-labelledby="pd-shared-title">
+            <div>
+              <h2 id="pd-shared-title">Este puesto lo comparten {shared.length} productos</h2>
+              <span className="muted small">{trendBadge(item.term_position, item.term_group)} · búsqueda «{item.term}» · en el orden en que los muestra ML (relevancia, no ventas)</span>
+            </div>
+            <div className="pd-shared-list">
+              {shared.map((x) => {
+                const on = x.product.id === p.id
+                return (
+                  <Link key={x.product.id} className={`pd-shared-card${on ? ' on' : ''}`} to={productLink(x)} state={{ item: x }} replace aria-current={on ? 'page' : undefined}>
+                    <span className="pic">{x.product.pictures[0] ? <img src={x.product.pictures[0]} alt="" /> : <span className="muted small">Sin foto</span>}</span>
+                    <span className="pd-shared-tag">{on ? 'Estás viendo' : `${x.rank_in_term}.º resultado`}</span>
+                    <span className="prod-name">{x.product.name}</span>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 2 · Pestañas: características, descripción y datos del registro. */}
         <section className="pd-tabs" ref={tabsRef} aria-label="Detalle">
@@ -235,9 +273,9 @@ export function ProductPage() {
           </section>
 
           <section className="pd-similar" aria-labelledby="pd-similar-title">
-            <h2 id="pd-similar-title">Similares</h2>
-            {similar.map((s) => <SimilarCard key={s.product.id} s={s} />)}
-            {similar.length === 0 && <div className="muted small">No hay otros productos parecidos en lo más pedido.</div>}
+            <h2 id="pd-similar-title">Del mismo tipo, en otras búsquedas</h2>
+            {similar.map((s) => <SimilarCard key={s.product.id} s={s} to={productLink(s)} />)}
+            {similar.length === 0 && <div className="muted small">No hay otros productos de este tipo en otras búsquedas de la lista.</div>}
             <div className="pd-similar-ph">Mismo modelo en AliExpress · pendiente de acceso</div>
             <Link to="/comparar" className="panel-link">Ver comparación ({compare.length}) →</Link>
           </section>
@@ -317,10 +355,10 @@ function Description({ text }: { text: string }) {
   )
 }
 
-function SimilarCard({ s }: { s: DemandProduct }) {
+function SimilarCard({ s, to }: { s: DemandProduct; to: string }) {
   const p: CatalogProduct = s.product
   return (
-    <Link className="pd-similar-card" to={`/catalogo/${p.id}`} state={{ item: s }}>
+    <Link className="pd-similar-card" to={to} state={{ item: s }}>
       <span className="pic">{p.pictures[0] ? <img src={p.pictures[0]} alt="" /> : <span className="muted small">Sin foto</span>}</span>
       <span className="prod-name">{p.name}</span>
       <span className="muted small">«{s.term}» · {s.rank_in_term}.º resultado</span>

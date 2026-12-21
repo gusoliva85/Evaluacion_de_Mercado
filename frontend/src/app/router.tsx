@@ -33,6 +33,8 @@ export const router = createBrowserRouter([
       { path: 'candidatos', element: <CandidatesPage /> },
       { path: 'catalogo', element: <CatalogPage /> },
       { path: 'catalogo/:id', element: <ProductPage /> },
+      // La misma ficha abierta desde Lo más pedido: el menú y el "volver" quedan en Lo más pedido.
+      { path: 'producto/:id', element: <ProductPage /> },
       { path: 'categorias', element: <CategoriesPage /> },
       { path: 'datos', element: <RawDataPage /> },
       { path: 'mas-vendidos', element: <BestSellersRedirect /> },
