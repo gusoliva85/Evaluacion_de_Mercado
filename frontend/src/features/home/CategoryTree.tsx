@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Árbol de categorías como el menú de ML (ver ESTILO.md › Lo más pedido), en tres bloques
- *  separados: migas para subir (Todo Argentina › …) → la categoría elegida (tarjeta en grafito)
+ *  separados: niveles de arriba para subir (‹ Todo Argentina, ‹ …) → la categoría elegida (tarjeta en grafito)
  *  → sus subcategorías (lista con sangría y línea; si es la última del árbol, sus hermanas).
  *  Las categorías salen de la caché (7 días). */
 export function CategoryTree({ value, onChange, title, subtitle }: Props) {
@@ -51,10 +51,11 @@ export function CategoryTree({ value, onChange, title, subtitle }: Props) {
         {value ? (
           <>
             {/* 1 · Migas para subir de nivel. */}
-            <div className="tree-crumbs">
-              <button className="link-btn" onClick={() => pick(null)}>Todo Argentina</button>
-              {ancestors.map((c) => (
-                <span key={c.id}> › <button className="link-btn" onClick={() => pick(c.id)}>{c.name}</button></span>
+            <div className="tree-up" aria-label="Subir de nivel">
+              {[{ id: null as string | null, name: 'Todo Argentina' }, ...ancestors].map((c, i) => (
+                <button key={c.id ?? 'all'} className="lb-item tree-up-item" style={{ paddingLeft: 12 + i * 12 }} onClick={() => pick(c.id)}>
+                  <span className="lb-item-name"><span className="tree-up-arrow" aria-hidden="true">‹</span>{c.name}</span>
+                </button>
               ))}
             </div>
             {/* 2 · La categoría elegida. */}

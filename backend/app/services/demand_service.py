@@ -25,9 +25,15 @@ from app.core.errors import (
 )
 from app.repositories.catalog_repo import CategoryRepository
 from app.repositories.snapshot_repo import SnapshotRepository
-from app.schemas.market import CatalogProduct, DemandOut, DemandProduct, DomainPrediction
+from app.schemas.market import (
+    CatalogProduct,
+    DemandOut,
+    DemandProduct,
+    DomainPrediction,
+    GenericTerm,
+)
 from app.services.audience import audience_of
-from app.services.domain_match import prefer_predicted, resolve_domains
+from app.services.domain_match import is_generic, prefer_predicted, resolve_domains
 from app.services.match_quality import match_warning
 from app.services.trend_curation import curate, most_searched
 
@@ -72,10 +78,12 @@ class DemandService:
 
         captured_at = None
         outside: set[str] = set()
+        generic: list[GenericTerm] = []
         missing = 0  # llamadas que faltan para completar (sólo en modo guardado)
 
         def out(status: str, ready: int, products: list[DemandProduct], terms: int | None):
-            to_refresh = 1 + (terms - len(outside) if terms is not None else limit * per_term)
+            searched = terms - len(outside) - len(generic) if terms is not None else None
+            to_refresh = 1 + (searched if searched is not None else limit * per_term)
             return DemandOut(
                 category_id=category_id,
                 category_name=name,
@@ -87,6 +95,7 @@ class DemandService:
                 terms_captured_at=captured_at,
                 calls_to_complete=missing,
                 calls_to_refresh=to_refresh,
+                generic_terms=generic,
                 products=products,
                 calls_made=self.ml.calls_made - calls_before,
             )
@@ -142,6 +151,19 @@ class DemandService:
                 ready += 1
                 continue
             domain = domains.get(term.keyword)
+            if domain and is_generic(term.keyword, domain):
+                generic.append(
+                    GenericTerm(
+                        keyword=term.keyword,
+                        term_position=term.group_rank,
+                        term_group=term.group,
+                        domain_name=domain.domain_name,
+                        category_id=domain.category_id,
+                        category_name=domain.category_name,
+                    )
+                )
+                ready += 1
+                continue
             with mode(), self.ml.fresh(refresh):
                 try:
                     found, _ = self.ml.catalog_products(
