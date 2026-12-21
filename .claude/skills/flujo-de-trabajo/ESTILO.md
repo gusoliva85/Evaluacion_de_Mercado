@@ -63,7 +63,7 @@ Toda información de detalle se muestra con dos componentes de `components/Panel
 
 ## Patrones de pantalla
 
-1. **Lo más pedido: vidriera** (`DemandSection`, clases `.vt-*`): grilla de tarjetas al estilo de Mercado Libre (elegida entre 2 mockups el 2026-12-20, "versión 2"). La usan la portada y la pantalla de cada rubro. Orden fijo:
+1. **Lo más pedido: vidriera** (`DemandSection`, clases `.vt-*`): grilla de tarjetas al estilo de Mercado Libre (elegida entre 2 mockups el 2026-12-20, "versión 2"). La usan la portada y el detalle de *Lo más buscado* (ahí con `hero={false}` y `showTerms={false}`: sin banda ni chips, porque el ranking de la izquierda cumple ese papel y filtra por `term`/`onTermChange`). Orden fijo:
    - **Banda en grafito** (`.vt-hero`): *eyebrow* naranja, título (h1 en la portada, h2 dentro de un rubro), bajada con "según lo más buscado, no son ventas", acciones (*Ver por rubro* / *Armar lista*) y, a la derecha, **4 números** en celdas `--jet-700`: búsquedas · productos · dudosos (en amarillo) · con precio (gris si es 0). Bajo 960 px los números pasan abajo.
    - **Búsquedas del momento** (`.vt-chips`): un chip por búsqueda con su puesto en mono naranja; *Todas* + cada término. Un chip **filtra** la grilla a esa búsqueda (todos sus resultados); el activo va en grafito. Bajo 760 px es una sola fila con desplazamiento lateral. En la general, enlace *Ver los 50 →* a Lo más buscado.
    - **Barra de filtros** (`.vt-filters`, con línea arriba): segmentado de público con cantidades · *Uno por búsqueda* (prendido por defecto: el mejor resultado de cada búsqueda) · *Ocultar dudosos* · *Ordenar por* (Más buscado / Búsqueda A–Z).
@@ -84,11 +84,19 @@ Toda información de detalle se muestra con dos componentes de `components/Panel
      2. **Similares** (`.pd-similar`): tarjetas con foto de 130 px, nombre y "«término» · N.º resultado" (máx. 3) → hueco punteado para AliExpress → *Ver comparación (n) →*.
    - **Bajo 1100 px**: una columna en el orden bloque principal → decisión → pestañas → similares (en grilla). **Bajo 760 px**: el bloque principal también pasa a una columna (foto de 300 px).
    - Un dato nuevo va en uno de estos lugares (cifra de la caja de decisión, punto de "Lo que tenés que saber", fila de una pestaña); no se agregan bloques sueltos.
-3. **Comparar**
+3. **Lo más buscado: índice + detalle** (`BuscadoPage`, clases `.lb-*`, rutas `/buscado` y `/buscado/:id`; elegida entre 3 mockups el 2026-12-21, "propuesta 3"). Reúne lo que antes eran *Rubros* y la pantalla de términos; es la 2.ª entrada del menú. `/rubros`, `/rubros/:id` y `/tendencias?cat=` redirigen acá.
+   - **Índice** (`.lb-index`, columna izquierda de 290 px, fija al hacer scroll): filtro de texto → *Todo Argentina* → rubros con datos, ordenados por publicaciones (cifra compacta en mono) → separador *Sin descargar · N* con los pendientes en gris y un ícono de descarga (~3 llamadas) → pie con *Descargar los N* (con confirmación, 1 por segundo). El elegido va en grafito (`.on`).
+   - **Detalle** (`.lb-detail`): banda `.lb-hero` en grafito (eyebrow Rubro/General, nombre, publicaciones y estado del ranking; en rubros, *Catálogo* y *Actualizar (~2 llamadas)*) → dos paneles (`.lb-cols`):
+     - **Búsquedas más hechas** (`.lb-rank`): puesto grande en mono (naranja el top 3), término, barra relativa y *ver productos* (filtra la vidriera de abajo y baja hasta ella) o *buscar en catálogo*. *Ver todos los términos →* trae los 50 sólo si se pide (si la captura venció, 1 llamada).
+     - **Qué aparece al buscar** (`.lb-stats`): 4 cifras (productos, búsquedas analizadas, con precio, dudosos en `.warn`) y *Más vendidos* (`.lb-best`) cuando ML lo habilite.
+     - Debajo, la vidriera sin banda ni chips.
+   - Un rubro sin descargar muestra `.lb-pending`: qué trae la descarga y el botón *Descargar (~3 llamadas)*. Una subcategoría que no está en el índice (llegada desde Categorías) abre el detalle con los términos completos.
+   - Bajo 1000 px el índice pasa arriba (máx. 360 px de alto, con su propio scroll); bajo 760 px los dos paneles se apilan.
+4. **Comparar**
    - Tabla lado a lado (`.compare-table`), máximo 4 productos más una columna reservada para AliExpress.
    - Las diferencias se resaltan en `--rocket-soft`. Opciones: "Resaltar diferencias" y "Ocultar iguales".
    - Abajo, KPIs de resumen: más buscado, ficha más completa y mayor margen.
-4. **Secciones de datos** (Rubros, Categorías, Histórico, Datos crudos, Conexión): encabezado `PageHeader` y tarjetas blancas `.card`.
+5. **Secciones de datos** (Categorías, Histórico, Datos crudos, Conexión): encabezado `PageHeader` y tarjetas blancas `.card`.
 
 ## Honestidad en la interfaz
 

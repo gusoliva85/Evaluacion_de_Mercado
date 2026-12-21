@@ -1,7 +1,6 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { Layout } from '@/components/Layout'
 import { HomePage } from '@/features/home/HomePage'
-import { RubroPage } from '@/features/rubro/RubroPage'
 import { CatalogPage } from '@/features/catalog/CatalogPage'
 import { ProductPage } from '@/features/catalog/ProductPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
@@ -10,8 +9,8 @@ import { BestSellersPage } from '@/features/bestsellers/BestSellersPage'
 import { ConnectionPage } from '@/features/connection/ConnectionPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { SearchPage } from '@/features/search/SearchPage'
-import { TrendsPage } from '@/features/trends/TrendsPage'
-import { RubrosPage } from '@/features/rubros/RubrosPage'
+import { BuscadoPage } from '@/features/buscado/BuscadoPage'
+import { RubroRedirect, TrendsRedirect } from '@/features/buscado/redirects'
 import { ComparePage } from '@/features/compare/ComparePage'
 import { CandidatesPage } from '@/features/candidates/CandidatesPage'
 
@@ -20,8 +19,12 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'rubros', element: <RubrosPage /> },
-      { path: 'rubros/:id', element: <RubroPage /> },
+      { path: 'buscado', element: <BuscadoPage /> },
+      { path: 'buscado/:id', element: <BuscadoPage /> },
+      // Direcciones viejas (Rubros y Lo más buscado se unieron en /buscado).
+      { path: 'rubros', element: <Navigate to="/buscado" replace /> },
+      { path: 'rubros/:id', element: <RubroRedirect /> },
+      { path: 'tendencias', element: <TrendsRedirect /> },
       { path: 'comparar', element: <ComparePage /> },
       { path: 'candidatos', element: <CandidatesPage /> },
       { path: 'catalogo', element: <CatalogPage /> },
@@ -29,7 +32,6 @@ export const router = createBrowserRouter([
       { path: 'categorias', element: <CategoriesPage /> },
       { path: 'datos', element: <RawDataPage /> },
       { path: 'mas-vendidos', element: <BestSellersPage /> },
-      { path: 'tendencias', element: <TrendsPage /> },
       { path: 'busqueda', element: <SearchPage /> },
       { path: 'historico', element: <HistoryPage /> },
       { path: 'conexion', element: <ConnectionPage /> },

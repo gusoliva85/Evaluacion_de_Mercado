@@ -11,8 +11,7 @@ const NAV: { section: string; items: { to: string; label: string; icon: string; 
     section: 'Demanda',
     items: [
       { to: '/', label: 'Lo más pedido', icon: 'flame', end: true },
-      { to: '/rubros', label: 'Rubros', icon: 'layers' },
-      { to: '/tendencias', label: 'Lo más buscado', icon: 'trend' },
+      { to: '/buscado', label: 'Lo más buscado', icon: 'trend' },
     ],
   },
   {

@@ -20,7 +20,7 @@ export function HomePage() {
         eyebrow={`Mercado Libre Argentina · ${today}`}
         title="Lo más pedido hoy"
         subtitle="Los productos que trae cada una de las búsquedas más hechas del país"
-        actions={<Link className="btn btn-ghost-dark" to="/rubros"><Icon name="layers" size={16} /> Ver por rubro</Link>}
+        actions={<Link className="btn btn-ghost-dark" to="/buscado"><Icon name="layers" size={16} /> Ver por rubro</Link>}
       />
 
       {blocked && (

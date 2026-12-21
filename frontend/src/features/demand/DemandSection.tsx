@@ -23,12 +23,22 @@ interface Props {
   actions?: ReactNode
   /** Rubro: descargar lo que falte al abrir. General: sólo con el botón. */
   autoFetch?: boolean
+  /** false: sin la banda en grafito (la pone la pantalla que lo contiene, p. ej. Lo más buscado). */
+  hero?: boolean
+  /** false: sin los chips de "Búsquedas del momento" (cuando la pantalla ya muestra el ranking). */
+  showTerms?: boolean
+  /** Búsqueda elegida desde afuera (controlado); si se omite, la maneja la sección. */
+  term?: string | null
+  onTermChange?: (term: string | null) => void
 }
 
 /** Lo más pedido como **vidriera** (estilo tarjetas de Mercado Libre, ver ESTILO.md › Tablero):
  *  banda en grafito con los números del día → búsquedas del momento (filtran) → filtros → grilla de tarjetas.
  *  Por defecto sólo lee lo guardado (0 llamadas a ML). */
-export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, autoFetch = false }: Props) {
+export function DemandSection({
+  categoryId, title, eyebrow, subtitle, actions, autoFetch = false, hero = true, showTerms = true,
+  term: termProp, onTermChange,
+}: Props) {
   const qc = useQueryClient()
   const key = qk.demand(categoryId)
   const demand = useQuery({ queryKey: key, queryFn: () => mlApi.demand(categoryId) })
@@ -40,7 +50,10 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, a
   const [audience, setAudience] = useState<string>('Todos')
   const [hideDoubtful, setHideDoubtful] = useState(false)
   const [onePerTerm, setOnePerTerm] = useState(true)
-  const [term, setTerm] = useState<string | null>(null)
+  const [termState, setTermState] = useState<string | null>(null)
+  const controlled = termProp !== undefined
+  const term = controlled ? termProp : termState
+  const setTerm = (t: string | null) => (controlled ? onTermChange?.(t) : setTermState(t))
   const [sort, setSort] = useState<Sort>('rank')
   const gridRef = useRef<HTMLDivElement>(null)
   // En la portada el título es el h1 de la página; dentro de un rubro, un h2.
@@ -107,7 +120,7 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, a
   return (
     <section className="stack">
       {/* 1 · Banda de encabezado en grafito con los números del día. */}
-      <header className="vt-hero">
+      {hero && <header className="vt-hero">
         <div className="vt-hero-text">
           {eyebrow && <div className="vt-eyebrow">{eyebrow}</div>}
           <Heading>{title}</Heading>
@@ -131,7 +144,15 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, a
             <div><dd className={withPrice ? '' : 'off'}>{withPrice}</dd><dt>con precio</dt></div>
           </dl>
         )}
-      </header>
+      </header>}
+      {!hero && incomplete && !autoFetch && (
+        <div className="note row">
+          Faltan productos de {missing} {missing === 1 ? 'búsqueda' : 'búsquedas'}.
+          <button className="btn btn-primary btn-sm" onClick={askBuild} disabled={build.isPending}>
+            <Icon name="download" size={14} /> {build.isPending ? 'Armando lista…' : `Armar lista (~${missing} llamadas)`}
+          </button>
+        </div>
+      )}
 
       {(demand.isLoading || build.isPending) && <Spinner label={build.isPending ? 'Pidiendo productos a Mercado Libre…' : 'Cargando…'} />}
       <ErrorBox error={demand.error ?? build.error} />
@@ -143,10 +164,10 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, a
       {d && products.length > 0 && (
         <>
           {/* 2 · Búsquedas del momento: cada chip filtra la grilla a esa búsqueda. */}
-          <section className="vt-terms" aria-label="Búsquedas del momento">
+          {showTerms && <section className="vt-terms" aria-label="Búsquedas del momento">
             <div className="spread">
               <h2>Búsquedas del momento</h2>
-              {categoryId === null && <Link className="panel-link" to="/tendencias">Ver los 50 →</Link>}
+              {categoryId === null && <Link className="panel-link" to="/buscado">Ver los 50 →</Link>}
             </div>
             <div className="vt-chips">
               <button className={`vt-chip${term === null ? ' on' : ''}`} aria-pressed={term === null} onClick={() => pickTerm(null)}>Todas</button>
@@ -156,7 +177,7 @@ export function DemandSection({ categoryId, title, eyebrow, subtitle, actions, a
                 </button>
               ))}
             </div>
-          </section>
+          </section>}
 
           {/* 3 · Filtros. */}
           <div className="vt-filters">
