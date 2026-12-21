@@ -415,12 +415,15 @@ label.field { display: flex; flex-direction: column; gap: var(--space-2); font-s
 .pd-grid {
   display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start;
   grid-template-areas: "hero side" "tabs side";
+  /* La lateral (decisión + similares) suele ser más alta que el bloque principal: el sobrante
+     va a la fila de las pestañas; si no, se estira la primera y queda un hueco bajo las fotos. */
+  grid-template-rows: auto 1fr;
 }
 .pd-hero { grid-area: hero; }
 .pd-tabs { grid-area: tabs; scroll-margin-top: var(--space-4); }
 .pd-side { grid-area: side; position: sticky; top: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 @media (max-width: 1100px) {
-  .pd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "decide" "tabs" "similar"; }
+  .pd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "decide" "tabs" "similar"; grid-template-rows: none; }
   .pd-side { display: contents; }
   .pd-decide { grid-area: decide; }
   .pd-grid .pd-similar { grid-area: similar; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
